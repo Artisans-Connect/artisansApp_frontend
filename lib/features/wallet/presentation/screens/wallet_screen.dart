@@ -402,7 +402,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
                           tabs: const <Tab>[
                             Tab(text: 'All'),
                             Tab(text: 'Deposits & Refunds'),
-                            Tab(text: 'Escrow Releases'),
+                            Tab(text: 'Protected Releases'),
                             Tab(text: 'Payouts'),
                           ],
                         ),

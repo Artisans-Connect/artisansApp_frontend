@@ -64,8 +64,8 @@ class DeviceLocationService {
         if (!context.mounted) return false;
         AppToast.show(
           context,
-          message: 'Location permission is required to use this feature.',
-          type: AppToastType.error,
+          message: 'Location access is required for matching nearby bookings. CraftMatch tracks location only during active dispatches.',
+          type: AppToastType.info,
           action: SnackBarAction(
             label: 'Retry',
             textColor: Colors.white,

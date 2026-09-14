@@ -237,7 +237,7 @@ class _JobApplicantsScreenState extends State<JobApplicantsScreen> {
         final String appStatus = (targetApp['status'] ?? '').toString().toLowerCase();
 
         if (currentStatus == 'awaiting_payment' || currentStatus == 'matched' || appStatus == 'accepted') {
-          AppToast.showEscrow(context, 'Quote accepted! Directing to Escrow payment.');
+          AppToast.showEscrow(context, 'Quote accepted! Directing to secure payment protection.');
 
           final double totalQuote = double.tryParse((targetApp['total_quote'] ?? application['total_quote'] ?? '').toString()) ?? 100.00;
 

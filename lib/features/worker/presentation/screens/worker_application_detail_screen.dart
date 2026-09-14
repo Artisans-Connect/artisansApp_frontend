@@ -414,7 +414,7 @@ class _WorkerApplicationDetailScreenState extends State<WorkerApplicationDetailS
                   ),
                   SizedBox(height: 10),
                   Text(
-                    'Great news! The client accepted your application. We are waiting a short moment for them to complete the initial escrow deposit payment. Once paid, the booking will be confirmed and you can start the job!',
+                    'Great news! The client accepted your application. We are waiting a short moment for them to complete the initial protected booking deposit payment. Once paid, the booking will be confirmed and you can start the job!',
                     style: TextStyle(
                       fontFamily: 'Satoshi',
                       fontSize: 13,

@@ -462,7 +462,7 @@ class _PayoutPreview extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           if (initialEscrow > 0 && acceptedExtraCharges > 0) ...[
             _PayoutRow(
-              label: 'Original Base Escrow',
+              label: 'Original Base Deposit',
               value: _formatGhs(initialEscrow),
             ),
             const SizedBox(height: AppSpacing.xs),

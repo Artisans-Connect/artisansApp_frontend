@@ -166,7 +166,7 @@ class _PaymentCheckoutScreenState extends State<PaymentCheckoutScreen> with Widg
       if (!mounted) return;
       
       if (success) {
-        AppToast.showEscrow(context, 'Payment Confirmed! Funds are securely held in Escrow.');
+        AppToast.showEscrow(context, 'Payment Confirmed! Funds are securely protected.');
         Navigator.of(context).pop(true);
       } else {
         setState(() {
@@ -210,7 +210,7 @@ class _PaymentCheckoutScreenState extends State<PaymentCheckoutScreen> with Widg
               ),
               const SizedBox(height: 24),
               Text(
-                'Escrow Booking Payment',
+                'Protected Booking Deposit',
                 textAlign: TextAlign.center,
                 style: AppTypography.titleLarge.copyWith(fontWeight: FontWeight.bold),
               ),
@@ -225,7 +225,7 @@ class _PaymentCheckoutScreenState extends State<PaymentCheckoutScreen> with Widg
               ),
               const SizedBox(height: 16),
               const Text(
-                'CraftMatch holds your payment securely in escrow. Workers are only paid once you approve the completed service.',
+                'CraftMatch protects your payment securely. Workers are only paid once you approve the completed service.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.grey, height: 1.4),
               ),

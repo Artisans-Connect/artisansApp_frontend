@@ -332,7 +332,7 @@ class _JobPostSummaryScreenState extends State<JobPostSummaryScreen> {
                                   ),
                                   const SizedBox(height: AppSpacing.xs),
                                   Text(
-                                    '🛡️ Escrow Protection: Your payment is held securely and only released once the job is completed to your satisfaction.',
+                                    '🛡️ Payment Protection: Your payment is held securely and only released once the job is completed to your satisfaction.',
                                     style: AppTypography.bodySmall.copyWith(
                                       color: AppColors.textSecondary,
                                       fontSize: 11,

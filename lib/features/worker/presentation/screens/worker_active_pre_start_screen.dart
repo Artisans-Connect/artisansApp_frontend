@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:artisans_app/core/offline/worker_action_queue.dart';
 import 'package:artisans_app/core/services/workers_service.dart';
 import 'package:artisans_app/core/theme/index.dart';
 import 'package:artisans_app/shared/presentation/navigation/shared_route_args.dart';
@@ -605,11 +606,16 @@ class _WorkerActivePreStartScreenState
       }
       AppToast.showSuccess(context, 'Client notified that you are on the way.');
     } catch (e) {
+      // Offline fallback: enqueue action and optimistically advance local phase
+      await WorkerActionQueue.instance.enqueue(
+        actionType: WorkerActionType.markOnTheWay,
+        jobId: job.id,
+      );
       if (mounted) {
-        AppToast.showError(
+        session.markOnTheWay();
+        AppToast.showInfo(
           context,
-          e,
-          fallback: 'Could not update job status.',
+          'Saved offline. Status will sync with client as soon as connection recovers.',
         );
       }
     } finally {
@@ -634,8 +640,17 @@ class _WorkerActivePreStartScreenState
       }
       AppToast.showSuccess(context, 'Arrival confirmed.');
     } catch (e) {
+      // Offline fallback: enqueue action and optimistically advance local phase
+      await WorkerActionQueue.instance.enqueue(
+        actionType: WorkerActionType.markArrived,
+        jobId: job.id,
+      );
       if (mounted) {
-        AppToast.showError(context, e, fallback: 'Could not confirm arrival.');
+        session.markArrived();
+        AppToast.showInfo(
+          context,
+          'Saved offline. Arrival will sync as soon as network returns.',
+        );
       }
     } finally {
       if (mounted) setState(() => _isAdvancing = false);
@@ -659,8 +674,17 @@ class _WorkerActivePreStartScreenState
       }
       AppToast.showSuccess(context, 'Work started!');
     } catch (e) {
+      // Offline fallback: enqueue action and optimistically transition to in-progress
+      await WorkerActionQueue.instance.enqueue(
+        actionType: WorkerActionType.startJob,
+        jobId: job.id,
+      );
       if (mounted) {
-        AppToast.showError(context, e, fallback: 'Failed to start job.');
+        session.markJobStarted();
+        AppToast.showInfo(
+          context,
+          'Work started (offline). Timer and progress will sync upon reconnection.',
+        );
       }
     } finally {
       if (mounted) setState(() => _isStarting = false);

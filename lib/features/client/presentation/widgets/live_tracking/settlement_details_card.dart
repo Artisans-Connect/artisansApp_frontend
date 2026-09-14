@@ -227,7 +227,7 @@ class _SettlementDetailsCardState extends State<SettlementDetailsCard> {
           const SizedBox(height: 12),
           const Divider(color: DesignTokens.borderSubtle, height: 1),
           const SizedBox(height: 8),
-          rowItem('Original Agreed Escrow', _initialEscrow > 0 ? _initialEscrow : _grossAmount),
+          rowItem('Original Protected Deposit', _initialEscrow > 0 ? _initialEscrow : _grossAmount),
           if (_urgencyPremium > 0)
             rowItem('ASAP Urgency Premium (+)', _urgencyPremium),
           if (_pendingExtraCharges.isNotEmpty) ...<Widget>[

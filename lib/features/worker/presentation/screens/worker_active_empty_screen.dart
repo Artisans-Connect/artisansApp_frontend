@@ -209,7 +209,7 @@ class WorkerActiveEmptyScreen extends StatelessWidget {
                     const SizedBox(height: DesignTokens.sm + 4),
                     const _TipItem(
                       icon: PhosphorIcons.shieldCheck,
-                      title: 'Secured Escrow Payments',
+                      title: 'Guaranteed Payment Protection',
                       description: 'Funds are securely reserved before you travel to the job location.',
                     ),
                     const SizedBox(height: DesignTokens.sm + 4),

@@ -136,7 +136,7 @@ class _WorkerActiveInProgressScreenState
                   Text('Request Additional Extra Charge', style: TextStyle(fontFamily: AppTypography.fontFamily, fontSize: 18, fontWeight: FontWeight.bold, color: DesignTokens.textPrimary)),
                   const SizedBox(height: 4),
                   Text(
-                    'Enter an additional amount needed for extra materials or expanded scope. This will be added on top of your original job escrow upon client approval.',
+                    'Enter an additional amount needed for extra materials or expanded scope. This will be added on top of your original protected booking deposit upon client approval.',
                     style: TextStyle(fontFamily: AppTypography.fontFamily, fontSize: 12, color: DesignTokens.textMuted),
                   ),
                 ],

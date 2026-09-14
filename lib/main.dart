@@ -13,6 +13,7 @@ import 'package:artisans_app/core/cache/cache_store.dart';
 import 'package:artisans_app/core/constants/app_constants.dart';
 import 'package:artisans_app/core/maps/google_maps_loader.dart';
 import 'package:artisans_app/core/offline/job_post_queue.dart';
+import 'package:artisans_app/core/offline/worker_action_queue.dart';
 import 'package:artisans_app/core/services/auth_service.dart';
 import 'package:artisans_app/core/services/notification_service.dart';
 import 'package:artisans_app/features/client/data/job_draft_store.dart';
@@ -32,6 +33,7 @@ Future<void> main() async {
   await Hive.initFlutter();
   await CacheStore.instance.init();
   await JobPostQueue.instance.init();
+  await WorkerActionQueue.instance.init();
   await JobDraftStore.instance.init();
   await HiddenBookingsStore.instance.init();
 

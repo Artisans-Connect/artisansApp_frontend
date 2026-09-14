@@ -407,7 +407,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
         title: const Text('Continue searching?'),
         content: const Text(
           'We\'ll search for another available artisan for this same job. '
-          'Your payment stays safely held in escrow.\n\n'
+          'Your payment stays safely protected.\n\n'
           'The artisan who just cancelled will not be contacted again.',
         ),
         actions: <Widget>[
@@ -658,16 +658,16 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
           ),
         );
         if (paid == true && mounted) {
-          AppToast.showEscrow(context, '⚡ Extra charge payment confirmed! Held safely in Escrow.');
+          AppToast.showEscrow(context, '⚡ Extra charge payment confirmed! Held safely in payment protection.');
           await _loadJobDetails();
         }
       } else {
-        // No outstanding balance, release escrow directly
+        // No outstanding balance, release payment protection directly
         setState(() => _loading = true);
         await PaymentService.instance.checkoutSettlement(jobId);
         setState(() => _loading = false);
         if (!mounted) return;
-        AppToast.showEscrow(context, 'Escrow Funds Released! Payment completed & transferred to artisan.');
+        AppToast.showEscrow(context, 'Payment Released! Booking settlement completed & transferred to artisan.');
         unawaited(Navigator.pushNamed(
           context,
           AppRoutes.rateService,
