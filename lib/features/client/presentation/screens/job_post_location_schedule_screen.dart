@@ -121,7 +121,8 @@ class _JobPostLocationScheduleScreenState
           _placeSuggestions = suggestions;
           _searchingPlaces = false;
         });
-      } catch (_) {
+      } catch (e) {
+        debugPrint('Place search failed: $e');
         if (mounted) setState(() => _searchingPlaces = false);
       }
     });
