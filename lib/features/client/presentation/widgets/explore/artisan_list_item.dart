@@ -6,6 +6,7 @@ import 'package:artisans_app/core/theme/app_colors.dart';
 import 'package:artisans_app/core/theme/app_spacing.dart';
 import 'package:artisans_app/core/theme/app_typography.dart';
 import 'package:artisans_app/shared/widgets/artisan_logo_avatar.dart';
+import 'package:artisans_app/shared/widgets/tiered_verification_badge.dart';
 
 class ArtisanListItem extends StatelessWidget {
   const ArtisanListItem({
@@ -83,9 +84,16 @@ class ArtisanListItem extends StatelessWidget {
                         runSpacing: AppSpacing.xs,
                         children: <Widget>[
                           if (artisan['isVerified'] == true)
-                            const _MiniBadge(
-                              icon: PhosphorIcons.sealCheck,
-                              label: 'Verified',
+                            TieredVerificationBadge(
+                              verificationLevel: (artisan['verificationLevel'] ?? artisan['verification_level']) as String?,
+                              artisanName: name,
+                              digitalAddress: (artisan['digitalAddress'] ?? artisan['digital_address']) as String?,
+                              verifiedBadges: artisan['verifiedBadges'] != null
+                                  ? List<String>.from(artisan['verifiedBadges'] as Iterable<dynamic>)
+                                  : (artisan['verified_badges'] != null
+                                      ? List<String>.from(artisan['verified_badges'] as Iterable<dynamic>)
+                                      : const <String>[]),
+                              compact: true,
                             ),
                           _MiniBadge(
                             icon: artisan['isAvailable'] == true

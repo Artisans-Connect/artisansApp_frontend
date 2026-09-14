@@ -6,6 +6,8 @@ import 'package:artisans_app/core/theme/app_typography.dart';
 import 'package:artisans_app/shared/widgets/artisan_logo_avatar.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
+import 'package:artisans_app/shared/widgets/tiered_verification_badge.dart';
+
 class WorkerPreviewCard extends StatelessWidget {
   const WorkerPreviewCard({
     super.key,
@@ -13,12 +15,18 @@ class WorkerPreviewCard extends StatelessWidget {
     required this.profession,
     required this.imageUrl,
     required this.isVerified,
+    this.verificationLevel,
+    this.digitalAddress,
+    this.verifiedBadges = const <String>[],
   });
 
   final String name;
   final String profession;
   final String imageUrl;
   final bool isVerified;
+  final String? verificationLevel;
+  final String? digitalAddress;
+  final List<String> verifiedBadges;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +41,22 @@ class WorkerPreviewCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(name, style: AppTypography.labelLarge),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(name, style: AppTypography.labelLarge),
+                      ),
+                      if (isVerified)
+                        TieredVerificationBadge(
+                          verificationLevel: verificationLevel,
+                          artisanName: name,
+                          digitalAddress: digitalAddress,
+                          verifiedBadges: verifiedBadges,
+                          compact: true,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
                   Text(
                     profession,
                     style: AppTypography.bodySmall.copyWith(

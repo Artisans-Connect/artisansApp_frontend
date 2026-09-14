@@ -115,6 +115,36 @@ class _DirectWorkerRequestScreenState extends State<DirectWorkerRequestScreen> {
         (worker is Map && worker['is_verified'] == true);
   }
 
+  String? get _verificationLevel {
+    final dynamic worker = _artisan['worker'];
+    return (_artisan['verificationLevel'] ??
+            _artisan['verification_level'] ??
+            (worker is Map ? worker['verification_level'] : null) ??
+            _profile['verification_level'])
+        ?.toString();
+  }
+
+  String? get _digitalAddress {
+    final dynamic worker = _artisan['worker'];
+    return (_artisan['digitalAddress'] ??
+            _artisan['digital_address'] ??
+            (worker is Map ? worker['digital_address'] : null) ??
+            _profile['digital_address'])
+        ?.toString();
+  }
+
+  List<String> get _verifiedBadges {
+    final dynamic worker = _artisan['worker'];
+    final dynamic raw = _artisan['verifiedBadges'] ??
+        _artisan['verified_badges'] ??
+        (worker is Map ? worker['verified_badges'] : null) ??
+        _profile['verified_badges'];
+    if (raw is Iterable) {
+      return List<String>.from(raw.map((dynamic e) => e.toString()));
+    }
+    return const <String>[];
+  }
+
   @override
   void initState() {
     super.initState();
@@ -463,6 +493,9 @@ class _DirectWorkerRequestScreenState extends State<DirectWorkerRequestScreen> {
                     profession: _profession,
                     imageUrl: _imageUrl,
                     isVerified: _isVerified,
+                    verificationLevel: _verificationLevel,
+                    digitalAddress: _digitalAddress,
+                    verifiedBadges: _verifiedBadges,
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   _buildWorkerServiceSelector(),

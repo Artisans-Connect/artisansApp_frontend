@@ -15,6 +15,9 @@ class UserProfileViewData {
     this.serviceAreas = const <String>[],
     this.experienceBand,
     this.isVerified = false,
+    this.verificationLevel,
+    this.digitalAddress,
+    this.verifiedBadges = const <String>[],
   });
 
   final String id;
@@ -30,6 +33,9 @@ class UserProfileViewData {
   final List<String> serviceAreas;
   final String? experienceBand;
   final bool isVerified;
+  final String? verificationLevel;
+  final String? digitalAddress;
+  final List<String> verifiedBadges;
 
   bool get isWorker => role == UserRole.worker;
   bool get isClient => role == UserRole.client;
@@ -67,6 +73,15 @@ class UserProfileViewData {
       isVerified: (workerProfile?['is_verified'] as bool?) ??
           (json['is_verified'] as bool?) ??
           false,
+      verificationLevel: workerProfile?['verification_level'] as String? ??
+          json['verification_level'] as String?,
+      digitalAddress: workerProfile?['digital_address'] as String? ??
+          json['digital_address'] as String?,
+      verifiedBadges: workerProfile?['verified_badges'] != null
+          ? List<String>.from(workerProfile!['verified_badges'] as Iterable<dynamic>)
+          : (json['verified_badges'] != null
+              ? List<String>.from(json['verified_badges'] as Iterable<dynamic>)
+              : const <String>[]),
     );
   }
 

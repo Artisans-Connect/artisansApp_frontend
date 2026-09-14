@@ -18,6 +18,7 @@ import 'package:artisans_app/shared/widgets/custom_app_bar.dart';
 import 'package:artisans_app/shared/widgets/gradient_button.dart';
 import 'package:artisans_app/shared/widgets/profile_section_card.dart';
 import 'package:artisans_app/shared/widgets/artisan_logo_avatar.dart';
+import 'package:artisans_app/shared/widgets/tiered_verification_badge.dart';
 import 'package:artisans_app/shared/presentation/navigation/shared_route_args.dart';
 import 'package:artisans_app/shared/utils/shared_user_context.dart';
 import 'package:artisans_app/shared/models/user_profile_view.dart';
@@ -725,11 +726,11 @@ class _ProfileHero extends StatelessWidget {
                           right: 0,
                           child: CircleAvatar(
                             radius: 14,
-                            backgroundColor: AppColors.success,
+                            backgroundColor: TieredVerificationBadge.resolveTierColor(profile.verificationLevel),
                             child: Icon(
-                              PhosphorIcons.sealCheck,
+                              TieredVerificationBadge.resolveTierIcon(profile.verificationLevel),
                               color: Colors.white,
-                              size: 16,
+                              size: 15,
                             ),
                           ),
                         ),
@@ -742,16 +743,31 @@ class _ProfileHero extends StatelessWidget {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Text(
-                      profile.isWorker ? 'Artisan' : 'Client',
-                      style: AppTypography.labelCaps.copyWith(color: AppColors.primary),
-                    ),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: <Widget>[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          profile.isWorker ? 'Artisan' : 'Client',
+                          style: AppTypography.labelCaps.copyWith(color: AppColors.primary),
+                        ),
+                      ),
+                      if (profile.isVerified)
+                        TieredVerificationBadge(
+                          verificationLevel: profile.verificationLevel,
+                          artisanName: profile.fullName,
+                          digitalAddress: profile.digitalAddress,
+                          verifiedBadges: profile.verifiedBadges,
+                        ),
+                    ],
                   ),
                   ],
                 ),
