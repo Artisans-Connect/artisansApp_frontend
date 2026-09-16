@@ -1,4 +1,4 @@
-enum JobUrgency { asap, scheduled }
+enum JobUrgency { asap, scheduled, flexible }
 
 enum WorkerJobStatus { incoming, active, completing, completed, cancelled }
 
@@ -61,6 +61,14 @@ class WorkerJob {
     this.applicationUrgencyPremium,
     this.applicationTotalQuote,
     this.applicationQuoteCurrency,
+    this.serviceMode,
+    this.jobArchetype,
+    this.landmarkDescription,
+    this.diagnosticFee,
+    this.milestoneStages,
+    this.workshopAddress,
+    this.workshopLat,
+    this.workshopLng,
   });
 
   final String id;
@@ -121,8 +129,30 @@ class WorkerJob {
   final double? applicationTotalQuote;
   final String? applicationQuoteCurrency;
 
+  // Multimodal job lifecycle fields
+  final String? serviceMode;
+  final String? jobArchetype;
+  final String? landmarkDescription;
+  final double? diagnosticFee;
+  final List<dynamic>? milestoneStages;
+  final String? workshopAddress;
+  final double? workshopLat;
+  final double? workshopLng;
+
+  bool get isWorkshop => serviceMode == 'workshop';
+  bool get isPickupDelivery => serviceMode == 'pickup_delivery';
+  bool get isHomeVisit => serviceMode == null || serviceMode == 'home_visit';
+  bool get isDiagnostic => jobArchetype == 'diagnostic';
+  bool get isCustomBuild => jobArchetype == 'custom_build';
+  bool get isScheduled => urgency == JobUrgency.scheduled;
+  bool get isFlexible => urgency == JobUrgency.flexible;
+
   String get urgencyLabel => urgencyBadge ??
-      (urgency == JobUrgency.asap ? 'ASAP' : (scheduledLabel ?? 'Scheduled'));
+      (urgency == JobUrgency.asap
+          ? 'ASAP'
+          : (urgency == JobUrgency.flexible
+              ? 'Flexible'
+              : (scheduledLabel ?? 'Scheduled')));
 
   String get distanceText {
     if (distanceKm == null) return addressLabel;
@@ -199,6 +229,14 @@ class WorkerJob {
       applicationUrgencyPremium: applicationUrgencyPremium,
       applicationTotalQuote: applicationTotalQuote,
       applicationQuoteCurrency: applicationQuoteCurrency,
+      serviceMode: serviceMode,
+      jobArchetype: jobArchetype,
+      landmarkDescription: landmarkDescription,
+      diagnosticFee: diagnosticFee,
+      milestoneStages: milestoneStages,
+      workshopAddress: workshopAddress,
+      workshopLat: workshopLat,
+      workshopLng: workshopLng,
     );
   }
 }

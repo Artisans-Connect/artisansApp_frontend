@@ -17,6 +17,7 @@ import 'package:artisans_app/features/worker/presentation/screens/worker_request
 import 'package:artisans_app/features/worker/presentation/screens/worker_termination_request_screen.dart';
 import 'package:artisans_app/features/worker/presentation/screens/worker_stats_screen.dart';
 import 'package:artisans_app/features/worker/presentation/screens/worker_reviews_screen.dart';
+import 'package:artisans_app/features/worker/presentation/screens/worker_active_jobs_screen.dart';
 import 'package:artisans_app/features/worker/presentation/screens/worker_gallery_screen.dart';
 import 'package:artisans_app/features/worker/presentation/state/worker_session_state.dart';
 import 'package:artisans_app/features/worker/presentation/utils/worker_job_mapper.dart';
@@ -56,7 +57,7 @@ class _WorkerShellState extends State<WorkerShell> with WidgetsBindingObserver {
     _session.currentTab = widget.initialTab;
     _session.addListener(_onSessionChanged);
     _session.loadAvailability();
-    _session.loadActiveJob();
+    _session.loadActiveJobs();
     AppUserSession.instance.updateActiveMode('worker');
     _subscribeToDispatches();
     if (widget.initialJobRequestId != null) {
@@ -78,7 +79,7 @@ class _WorkerShellState extends State<WorkerShell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _session.loadActiveJob();
+      _session.loadActiveJobs();
       setState(() {
         _messagesRefreshSignal++;
       });
@@ -137,7 +138,7 @@ class _WorkerShellState extends State<WorkerShell> with WidgetsBindingObserver {
       _messagesRefreshSignal++;
     }
     if (tab == WorkerNavTab.bookings) {
-      unawaited(_session.loadActiveJob());
+      unawaited(_session.loadActiveJobs());
     }
     _session.setTab(tab);
   }
@@ -216,7 +217,7 @@ class _WorkerShellState extends State<WorkerShell> with WidgetsBindingObserver {
               MaterialPageRoute<void>(
                 builder: (_) => JobRequestDetailScreen(
                   job: job,
-                  onAcceptRequest: (_) => _session.loadActiveJob(),
+                  onAcceptRequest: (_) => _session.loadActiveJobs(),
                   onDeclineRequest: () => _session.declineJobId(jobId),
                 ),
               ),
@@ -231,24 +232,10 @@ class _WorkerShellState extends State<WorkerShell> with WidgetsBindingObserver {
   }
 
   Widget _bookingsTab() {
-    if (!_session.hasActiveJob) {
+    if (!_session.hasActiveJobs) {
       return const WorkerActiveEmptyScreen();
     }
-    final job = _session.activeJob!;
-    switch (_session.jobPhase) {
-      case WorkerJobPhase.accepted:
-      case WorkerJobPhase.onTheWay:
-      case WorkerJobPhase.arrived:
-        return WorkerActivePreStartScreen(job: job, phase: _session.jobPhase);
-      case WorkerJobPhase.inProgress:
-        return WorkerActiveInProgressScreen(job: job);
-      case WorkerJobPhase.terminationRequested:
-        return WorkerTerminationRequestScreen(job: job);
-      case WorkerJobPhase.pendingApproval:
-        return WorkerPendingApprovalScreen(job: job);
-      case WorkerJobPhase.none:
-        return const WorkerActiveEmptyScreen();
-    }
+    return WorkerActiveJobsScreen(jobs: _session.activeJobs);
   }
 
   @override

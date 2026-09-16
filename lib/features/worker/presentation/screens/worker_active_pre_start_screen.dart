@@ -17,6 +17,8 @@ import 'package:artisans_app/features/worker/presentation/state/worker_session_s
 import 'package:artisans_app/features/worker/presentation/widgets/client_contact_row.dart';
 import 'package:artisans_app/features/worker/presentation/widgets/worker_gradient_button.dart';
 import 'package:artisans_app/features/worker/presentation/widgets/worker_phase_stepper.dart';
+import 'package:artisans_app/features/worker/presentation/strategies/worker_phase_strategy.dart';
+import 'package:artisans_app/features/worker/presentation/widgets/worker_workshop_action_card.dart';
 import 'package:artisans_app/features/trust_safety/presentation/widgets/safety_help_bottom_sheet.dart';
 
 class WorkerActivePreStartScreen extends StatefulWidget {
@@ -43,16 +45,8 @@ class _WorkerActivePreStartScreenState
   bool _isCancelling = false;
 
   String _getPhaseBadgeLabel() {
-    switch (widget.phase) {
-      case WorkerJobPhase.accepted:
-        return 'BOOKING CONFIRMED';
-      case WorkerJobPhase.onTheWay:
-        return 'EN ROUTE TO CLIENT';
-      case WorkerJobPhase.arrived:
-        return 'ARRIVED AT SITE';
-      default:
-        return 'ACTIVE BOOKING';
-    }
+    final WorkerPhaseStrategy strategy = WorkerPhaseStrategy.forJob(widget.job);
+    return strategy.getPhaseBadgeLabel(widget.phase);
   }
 
   @override
@@ -137,7 +131,7 @@ class _WorkerActivePreStartScreenState
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               // Phase Stepper
-              WorkerPhaseStepper(currentPhase: widget.phase),
+              WorkerPhaseStepper(currentPhase: widget.phase, job: job),
               const SizedBox(height: DesignTokens.sm),
 
               // Interactive Map Header
@@ -446,7 +440,7 @@ class _WorkerActivePreStartScreenState
                     const SizedBox(height: DesignTokens.md),
 
                     // Contextual Reassurance Guidance Banner
-                    _PhaseHintBanner(phase: widget.phase),
+                    _PhaseHintBanner(phase: widget.phase, job: job),
 
                     const SizedBox(height: DesignTokens.lg),
 
@@ -513,11 +507,28 @@ class _WorkerActivePreStartScreenState
     final bool busy =
         _isAdvancing || _isStarting || _isOpeningDirections || _isCancelling;
 
+    if (job.isWorkshop) {
+      final bool isReceived = widget.phase == WorkerJobPhase.arrived;
+      return <Widget>[
+        WorkerWorkshopActionCard(
+          isItemReceived: isReceived,
+          isLoading: isReceived ? _isStarting : _isAdvancing,
+          enabled: !busy,
+          onConfirmIntake: () => _markArrived(session, job),
+          onStartServicing: () => _startWork(session, job),
+          clientName: job.clientName,
+          landmarkDescription: job.landmarkDescription,
+        ),
+      ];
+    }
+
+    final WorkerPhaseStrategy strategy = WorkerPhaseStrategy.forJob(job);
+
     switch (widget.phase) {
       case WorkerJobPhase.accepted:
         return <Widget>[
           WorkerGradientButton(
-            label: "I'm on my way",
+            label: strategy.getPrimaryActionLabel(widget.phase),
             isLoading: _isAdvancing,
             enabled: !busy,
             onPressed: () => _markOnTheWay(session, job),
@@ -546,7 +557,7 @@ class _WorkerActivePreStartScreenState
       case WorkerJobPhase.onTheWay:
         return <Widget>[
           WorkerGradientButton(
-            label: "I've arrived at site",
+            label: strategy.getPrimaryActionLabel(widget.phase),
             isLoading: _isAdvancing,
             enabled: !busy,
             onPressed: () => _markArrived(session, job),
@@ -575,7 +586,7 @@ class _WorkerActivePreStartScreenState
       case WorkerJobPhase.arrived:
         return <Widget>[
           WorkerGradientButton(
-            label: 'Start Work Now',
+            label: strategy.getPrimaryActionLabel(widget.phase),
             isLoading: _isStarting,
             enabled: !busy,
             onPressed: () => _startWork(session, job),
@@ -768,24 +779,18 @@ class _WorkerActivePreStartScreenState
 }
 
 class _PhaseHintBanner extends StatelessWidget {
-  const _PhaseHintBanner({required this.phase});
+  const _PhaseHintBanner({
+    required this.phase,
+    required this.job,
+  });
 
   final WorkerJobPhase phase;
+  final WorkerJob job;
 
   @override
   Widget build(BuildContext context) {
-    final String text = switch (phase) {
-      WorkerJobPhase.accepted =>
-        'Open navigation maps to preview the route, then tap "I\'m on my way" so the client receives live ETA updates.',
-      WorkerJobPhase.onTheWay =>
-        'Keep navigation active. Tap "I\'ve arrived at site" as soon as you arrive at the job location.',
-      WorkerJobPhase.arrived =>
-        'Meet the client and inspect the work site before tapping "Start Work Now".',
-      WorkerJobPhase.inProgress => 'Work is in progress.',
-      WorkerJobPhase.terminationRequested => '',
-      WorkerJobPhase.pendingApproval => '',
-      WorkerJobPhase.none => '',
-    };
+    final WorkerPhaseStrategy strategy = WorkerPhaseStrategy.forJob(job);
+    final String text = strategy.getPhaseHint(phase);
 
     if (text.isEmpty) return const SizedBox.shrink();
 

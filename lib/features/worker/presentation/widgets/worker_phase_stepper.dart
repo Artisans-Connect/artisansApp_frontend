@@ -1,42 +1,41 @@
 import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:artisans_app/core/theme/index.dart';
+import 'package:artisans_app/shared/models/worker_job.dart';
 import 'package:artisans_app/features/worker/presentation/state/worker_session_state.dart';
+import 'package:artisans_app/features/worker/presentation/strategies/worker_phase_strategy.dart';
 
 class WorkerPhaseStepper extends StatelessWidget {
   const WorkerPhaseStepper({
     super.key,
     required this.currentPhase,
+    this.job,
   });
 
   final WorkerJobPhase currentPhase;
-
-  int _getStepIndex() {
-    switch (currentPhase) {
-      case WorkerJobPhase.accepted:
-      case WorkerJobPhase.onTheWay:
-        return 0; // Step 1: En Route
-      case WorkerJobPhase.arrived:
-        return 1; // Step 2: Arrived
-      case WorkerJobPhase.inProgress:
-        return 2; // Step 3: In Progress
-      case WorkerJobPhase.pendingApproval:
-      case WorkerJobPhase.terminationRequested:
-        return 3; // Step 4: Done / Review
-      case WorkerJobPhase.none:
-        return 0;
-    }
-  }
+  final WorkerJob? job;
 
   @override
   Widget build(BuildContext context) {
-    final int activeStep = _getStepIndex();
-    final List<_StepData> steps = const <_StepData>[
-      _StepData(label: 'En Route', icon: PhosphorIcons.navigationArrow),
-      _StepData(label: 'Arrived', icon: PhosphorIcons.mapPin),
-      _StepData(label: 'In Progress', icon: PhosphorIcons.timer),
-      _StepData(label: 'Review', icon: PhosphorIcons.checkCircle),
-    ];
+    final WorkerPhaseStrategy strategy = job != null
+        ? WorkerPhaseStrategy.forJob(job!)
+        : HomeVisitWorkerStrategy(
+            WorkerJob(
+              id: '',
+              title: '',
+              category: '',
+              description: '',
+              addressLabel: '',
+              latitude: 0,
+              longitude: 0,
+              clientName: '',
+              urgency: JobUrgency.asap,
+              status: WorkerJobStatus.active,
+            ),
+          );
+
+    final List<WorkerStepConfig> steps = strategy.getSteps();
+    final int activeStep = strategy.getStepIndex(currentPhase);
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter, vertical: AppSpacing.xs),
@@ -70,7 +69,7 @@ class WorkerPhaseStepper extends StatelessWidget {
             );
           } else {
             final int stepIdx = index ~/ 2;
-            final _StepData step = steps[stepIdx];
+            final WorkerStepConfig step = steps[stepIdx];
             final bool isCurrent = stepIdx == activeStep;
             final bool isDone = stepIdx < activeStep;
 
@@ -131,10 +130,4 @@ class WorkerPhaseStepper extends StatelessWidget {
       ),
     );
   }
-}
-
-class _StepData {
-  const _StepData({required this.label, required this.icon});
-  final String label;
-  final IconData icon;
 }

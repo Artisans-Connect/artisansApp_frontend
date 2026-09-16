@@ -23,8 +23,8 @@ class WorkersService {
     });
   }
 
-  Future<dynamic> getActiveJob() async {
-    return await _api.get('/workers/me/active-job');
+  Future<dynamic> getActiveJobs() async {
+    return await _api.get('/workers/me/active-jobs');
   }
 
   Future<Map<String, dynamic>> getStats() async {

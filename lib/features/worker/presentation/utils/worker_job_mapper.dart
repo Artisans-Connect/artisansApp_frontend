@@ -1,9 +1,10 @@
 import 'package:artisans_app/shared/models/worker_job.dart';
 
 JobUrgency _urgencyFromJobMode(dynamic jobMode) {
-  return (jobMode?.toString().toLowerCase() ?? '') == 'asap'
-      ? JobUrgency.asap
-      : JobUrgency.scheduled;
+  final String mode = jobMode?.toString().toLowerCase() ?? '';
+  if (mode == 'asap') return JobUrgency.asap;
+  if (mode == 'flexible') return JobUrgency.flexible;
+  return JobUrgency.scheduled;
 }
 
 String? _scheduledLabelFor(Map<String, dynamic> json) {
@@ -95,6 +96,14 @@ WorkerJob workerJobFromApi(Map<String, dynamic> json) {
     applicationTotalQuote:
         (applicationQuote['total_quote'] as num?)?.toDouble(),
     applicationQuoteCurrency: applicationQuote['quote_currency'] as String?,
+    serviceMode: (json['service_type'] ?? json['service_mode'] ?? json['serviceMode']) as String?,
+    jobArchetype: (json['job_archetype'] ?? json['jobArchetype']) as String?,
+    landmarkDescription: (json['landmark_description'] ?? json['landmarkDescription']) as String?,
+    diagnosticFee: (json['diagnostic_fee'] as num?)?.toDouble() ?? (json['diagnosticFee'] as num?)?.toDouble(),
+    milestoneStages: json['milestone_stages'] as List<dynamic>? ?? json['milestoneStages'] as List<dynamic>?,
+    workshopAddress: json['workshop_address'] as String?,
+    workshopLat: (json['workshop_lat'] as num?)?.toDouble(),
+    workshopLng: (json['workshop_lng'] as num?)?.toDouble(),
   );
 }
 

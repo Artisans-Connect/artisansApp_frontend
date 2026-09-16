@@ -80,6 +80,14 @@ class ClientBooking {
     this.grossAmount,
     this.platformFee,
     this.artisanPayout,
+    this.serviceMode,
+    this.jobArchetype,
+    this.landmarkDescription,
+    this.diagnosticFee,
+    this.milestoneStages,
+    this.workshopAddress,
+    this.workshopLat,
+    this.workshopLng,
   });
 
   final String id;
@@ -120,6 +128,24 @@ class ClientBooking {
   final double? grossAmount;
   final double? platformFee;
   final double? artisanPayout;
+
+  // Multimodal job lifecycle fields
+  final String? serviceMode;
+  final String? jobArchetype;
+  final String? landmarkDescription;
+  final double? diagnosticFee;
+  final List<dynamic>? milestoneStages;
+  final String? workshopAddress;
+  final double? workshopLat;
+  final double? workshopLng;
+
+  bool get isWorkshop => serviceMode == 'workshop';
+  bool get isPickupDelivery => serviceMode == 'pickup_delivery';
+  bool get isHomeVisit => serviceMode == null || serviceMode == 'home_visit';
+  bool get isDiagnostic => jobArchetype == 'diagnostic';
+  bool get isCustomBuild => jobArchetype == 'custom_build';
+  bool get isScheduled => jobMode == 'scheduled';
+  bool get isFlexibleBidding => jobMode == 'flexible';
 
   bool get canRate =>
       (status == ClientBookingStatus.pendingApproval ||
@@ -207,6 +233,16 @@ class ClientBooking {
         'gross_amount': grossAmount,
         'platform_fee': platformFee,
         'artisan_payout': artisanPayout,
+        'service_mode': serviceMode,
+        'serviceMode': serviceMode,
+        'job_archetype': jobArchetype,
+        'jobArchetype': jobArchetype,
+        'landmark_description': landmarkDescription,
+        'diagnostic_fee': diagnosticFee,
+        'milestone_stages': milestoneStages,
+        'workshop_address': workshopAddress,
+        'workshop_lat': workshopLat,
+        'workshop_lng': workshopLng,
       };
 
   static ClientBooking fromMap(Map<String, dynamic> map) {
@@ -254,6 +290,14 @@ class ClientBooking {
       grossAmount: (map['gross_amount'] as num?)?.toDouble(),
       platformFee: (map['platform_fee'] as num?)?.toDouble(),
       artisanPayout: (map['artisan_payout'] as num?)?.toDouble(),
+      serviceMode: (map['service_mode'] ?? map['serviceMode'] ?? map['service_type']) as String?,
+      jobArchetype: (map['job_archetype'] ?? map['jobArchetype']) as String?,
+      landmarkDescription: (map['landmark_description'] ?? map['landmarkDescription']) as String?,
+      diagnosticFee: (map['diagnostic_fee'] as num?)?.toDouble() ?? (map['diagnosticFee'] as num?)?.toDouble(),
+      milestoneStages: map['milestone_stages'] as List<dynamic>? ?? map['milestoneStages'] as List<dynamic>?,
+      workshopAddress: map['workshop_address'] as String?,
+      workshopLat: (map['workshop_lat'] as num?)?.toDouble(),
+      workshopLng: (map['workshop_lng'] as num?)?.toDouble(),
     );
   }
 
@@ -280,6 +324,11 @@ class ClientBooking {
       draftSavedAt: savedAt,
       locationLat: draft.locationLat,
       locationLng: draft.locationLng,
+      serviceMode: draft.serviceMode,
+      jobArchetype: draft.jobArchetype,
+      landmarkDescription: draft.landmarkDescription,
+      diagnosticFee: draft.diagnosticFee,
+      milestoneStages: draft.milestoneStages,
     );
   }
 
@@ -318,6 +367,11 @@ class ClientBooking {
     final bool workerIsVerified =
         worker is Map<String, dynamic> && worker['is_verified'] == true;
     final String? jobId = json['id'] as String?;
+
+    final dynamic workerProfile = worker is Map<String, dynamic> ? worker : null;
+    final String? workshopAddress = (workerProfile?['workshop_address'] ?? json['workshop_address']) as String?;
+    final double? workshopLat = (workerProfile?['workshop_lat'] as num?)?.toDouble() ?? (json['workshop_lat'] as num?)?.toDouble();
+    final double? workshopLng = (workerProfile?['workshop_lng'] as num?)?.toDouble() ?? (json['workshop_lng'] as num?)?.toDouble();
 
     final dynamic completionRaw = json['completion_details'];
     Map<String, dynamic> completion = <String, dynamic>{};
@@ -366,6 +420,14 @@ class ClientBooking {
       grossAmount: (completion['gross_amount'] as num?)?.toDouble(),
       platformFee: (completion['platform_fee'] as num?)?.toDouble(),
       artisanPayout: (completion['artisan_payout'] as num?)?.toDouble(),
+      serviceMode: (json['service_type'] ?? json['service_mode'] ?? json['serviceMode']) as String?,
+      jobArchetype: (json['job_archetype'] ?? json['jobArchetype']) as String?,
+      landmarkDescription: (json['landmark_description'] ?? json['landmarkDescription']) as String?,
+      diagnosticFee: (json['diagnostic_fee'] as num?)?.toDouble() ?? (json['diagnosticFee'] as num?)?.toDouble(),
+      milestoneStages: json['milestone_stages'] as List<dynamic>? ?? json['milestoneStages'] as List<dynamic>?,
+      workshopAddress: workshopAddress,
+      workshopLat: workshopLat,
+      workshopLng: workshopLng,
     );
   }
 
@@ -419,6 +481,14 @@ class ClientBooking {
           (jobData['location_lat'] as num?)?.toDouble(),
       locationLng: (jobData['locationLng'] as num?)?.toDouble() ??
           (jobData['location_lng'] as num?)?.toDouble(),
+      serviceMode: draft.serviceMode,
+      jobArchetype: draft.jobArchetype,
+      landmarkDescription: draft.landmarkDescription,
+      diagnosticFee: draft.diagnosticFee,
+      milestoneStages: draft.milestoneStages,
+      workshopAddress: artisan?['workshop_address'] as String?,
+      workshopLat: (artisan?['workshop_lat'] as num?)?.toDouble(),
+      workshopLng: (artisan?['workshop_lng'] as num?)?.toDouble(),
     ).toTrackingMap();
     return map;
   }

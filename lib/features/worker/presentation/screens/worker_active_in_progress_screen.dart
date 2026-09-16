@@ -449,7 +449,10 @@ class _WorkerActiveInProgressScreenState
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               // Stepper Header
-              const WorkerPhaseStepper(currentPhase: WorkerJobPhase.inProgress),
+              WorkerPhaseStepper(
+                currentPhase: WorkerJobPhase.inProgress,
+                job: job,
+              ),
               const SizedBox(height: DesignTokens.sm),
 
               Padding(

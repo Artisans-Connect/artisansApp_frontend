@@ -13,6 +13,7 @@ import 'package:artisans_app/core/services/job_realtime_service.dart';
 
 enum WorkerJobPhase {
   none,
+  scheduled,
   accepted,
   onTheWay,
   arrived,
@@ -34,8 +35,7 @@ class WorkerSessionState extends ChangeNotifier {
   bool isAvailable = false;
   bool isAvailabilityLoading = true;
   int _availabilityChangeVersion = 0;
-  WorkerJob? activeJob;
-  WorkerJobPhase jobPhase = WorkerJobPhase.none;
+  List<WorkerJob> activeJobs = [];
   final Set<String> declinedJobIds = <String>{};
 
   void declineJobId(String id) {
@@ -44,7 +44,7 @@ class WorkerSessionState extends ChangeNotifier {
     }
   }
 
-  bool get hasActiveJob => activeJob != null && jobPhase != WorkerJobPhase.none;
+  bool get hasActiveJobs => activeJobs.isNotEmpty;
 
   WorkerAvailabilityStatus get availabilityStatus => isAvailable
       ? WorkerAvailabilityStatus.online
@@ -95,74 +95,44 @@ class WorkerSessionState extends ChangeNotifier {
     pendingCancellationMessage = null;
   }
 
-  Future<void> loadActiveJob({bool switchToBookings = false}) async {
+  Future<void> loadActiveJobs({bool switchToBookings = false}) async {
     try {
-      final dynamic data = await _workersService.getActiveJob();
-      if (data is! Map<String, dynamic>) {
-        if (activeJob != null) {
-          final String previousJobId = activeJob!.id;
-          final WorkerJobPhase prevPhase = jobPhase;
-          try {
-            final dynamic jobData = await _jobsService.getJobById(previousJobId);
-            if (jobData is Map<String, dynamic>) {
-              final String status = (jobData['status'] as String? ?? '').toLowerCase();
-              if (status == 'cancelled' || status == 'client_cancelled') {
-                pendingCancellationMessage = 'The client has cancelled this booking.';
-              } else if (status == 'completed') {
-                currentTab = WorkerNavTab.explore;
-              }
-            } else if (prevPhase == WorkerJobPhase.pendingApproval) {
-              currentTab = WorkerNavTab.explore;
-            }
-          } catch (_) {
-            if (prevPhase == WorkerJobPhase.pendingApproval) {
-              currentTab = WorkerNavTab.explore;
-            }
-          }
-          await setAvailable(true);
+      final dynamic data = await _workersService.getActiveJobs();
+      if (data == null || data is! List) {
+        _realtimeService.unsubscribe();
+        activeJobs = [];
+        if (currentTab == WorkerNavTab.bookings) {
+          currentTab = WorkerNavTab.explore;
         }
-        _realtimeService.unsubscribe();
-        activeJob = null;
-        jobPhase = WorkerJobPhase.none;
-        notifyListeners();
-        return;
-      }
-
-      final String status = (data['status'] as String? ?? '').toLowerCase();
-      if (status == 'cancelled' || status == 'client_cancelled') {
-        if (activeJob != null) {
-          pendingCancellationMessage = 'The client has cancelled this booking.';
-        }
-        _realtimeService.unsubscribe();
-        activeJob = null;
-        jobPhase = WorkerJobPhase.none;
-        notifyListeners();
-        return;
-      }
-
-      if (status == 'completed') {
-        _realtimeService.unsubscribe();
-        activeJob = null;
-        jobPhase = WorkerJobPhase.none;
-        currentTab = WorkerNavTab.explore;
         await setAvailable(true);
         notifyListeners();
         return;
       }
 
-      activeJob = workerJobFromApi(data);
-      jobPhase = _phaseForStatus(status);
-      if (switchToBookings) {
+      final List<dynamic> jobsData = data;
+      
+      activeJobs = jobsData.map((e) => workerJobFromApi(e as Map<String, dynamic>)).toList();
+      
+      if (activeJobs.isEmpty) {
+        _realtimeService.unsubscribe();
+        if (currentTab == WorkerNavTab.bookings) {
+          currentTab = WorkerNavTab.explore;
+        }
+        await setAvailable(true);
+      } else {
+        _realtimeService.subscribeToJobs(
+          activeJobs.map((j) => j.id).toList(),
+          onUpdate: (_) => loadActiveJobs(),
+        );
+      }
+
+      if (switchToBookings && activeJobs.isNotEmpty) {
         currentTab = WorkerNavTab.bookings;
       }
+      
       notifyListeners();
-
-      _realtimeService.subscribeToJob(
-        activeJob!.id,
-        onUpdate: (_) => loadActiveJob(),
-      );
     } catch (_) {
-      // Keep shell usable; request/booking screens still expose retry states.
+      // Keep shell usable
     }
   }
 
@@ -183,57 +153,46 @@ class WorkerSessionState extends ChangeNotifier {
   }
 
   void acceptJob(WorkerJob job) {
-    activeJob = job;
-    jobPhase = WorkerJobPhase.accepted;
+    activeJobs.add(job);
     currentTab = WorkerNavTab.bookings;
     notifyListeners();
   }
 
   void acceptJobFromApi(Map<String, dynamic> job) {
-    activeJob = workerJobFromApi(job);
-    jobPhase = _phaseForStatus((job['status'] as String? ?? '').toLowerCase());
+    activeJobs.add(workerJobFromApi(job));
     currentTab = WorkerNavTab.bookings;
     notifyListeners();
   }
 
   void updateActiveJobFromApi(Map<String, dynamic> job) {
-    activeJob = workerJobFromApi(job);
-    jobPhase = _phaseForStatus((job['status'] as String? ?? '').toLowerCase());
+    final updated = workerJobFromApi(job);
+    final idx = activeJobs.indexWhere((j) => j.id == updated.id);
+    if (idx != -1) {
+      activeJobs[idx] = updated;
+    } else {
+      activeJobs.add(updated);
+    }
     notifyListeners();
   }
 
   void markOnTheWay() {
-    if (activeJob == null) return;
-    jobPhase = WorkerJobPhase.onTheWay;
-    notifyListeners();
+    loadActiveJobs();
   }
 
   void markArrived() {
-    if (activeJob == null) return;
-    jobPhase = WorkerJobPhase.arrived;
-    notifyListeners();
+    loadActiveJobs();
   }
 
   void markJobStarted() {
-    if (activeJob == null) return;
-    jobPhase = WorkerJobPhase.inProgress;
-    notifyListeners();
+    loadActiveJobs();
   }
 
   void cancelActiveJob() {
-    _realtimeService.unsubscribe();
-    activeJob = null;
-    jobPhase = WorkerJobPhase.none;
-    currentTab = WorkerNavTab.bookings;
-    notifyListeners();
+    loadActiveJobs();
   }
 
   void completeJob() {
-    if (activeJob == null) return;
-    jobPhase = WorkerJobPhase.pendingApproval;
-    currentTab = WorkerNavTab.bookings;
-    setAvailable(true);
-    notifyListeners();
+    loadActiveJobs();
   }
 
   void goToExplore() {
@@ -241,7 +200,7 @@ class WorkerSessionState extends ChangeNotifier {
     notifyListeners();
   }
 
-  WorkerJobPhase _phaseForStatus(String status) {
+  WorkerJobPhase phaseForStatus(String status) {
     return switch (status) {
       'on_the_way' => WorkerJobPhase.onTheWay,
       'arrived' => WorkerJobPhase.arrived,
@@ -249,10 +208,7 @@ class WorkerSessionState extends ChangeNotifier {
       'termination_requested' => WorkerJobPhase.terminationRequested,
       'pending_client_approval' => WorkerJobPhase.pendingApproval,
       'matched' => WorkerJobPhase.accepted,
-      // A confirmed scheduled job is not an active booking yet: it activates
-      // (becomes matched) near the scheduled time. Showing on-the-way/arrive
-      // actions before then would be wrong.
-      'scheduled_confirmed' => WorkerJobPhase.none,
+      'scheduled_confirmed' => WorkerJobPhase.scheduled,
       'completed' => WorkerJobPhase.none,
       'cancelled' => WorkerJobPhase.none,
       _ => WorkerJobPhase.accepted,

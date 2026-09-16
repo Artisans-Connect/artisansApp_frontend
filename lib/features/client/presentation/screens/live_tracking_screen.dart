@@ -38,6 +38,10 @@ import 'package:artisans_app/features/client/presentation/widgets/live_tracking/
 import 'package:artisans_app/features/client/presentation/widgets/live_tracking/dialogs/extra_charge_alert_dialog.dart';
 import 'package:artisans_app/features/client/presentation/widgets/live_tracking/extra_charge_card.dart';
 import 'package:artisans_app/features/client/presentation/widgets/live_tracking/action_buttons_row.dart';
+import 'package:artisans_app/features/client/presentation/strategies/tracking_strategy.dart';
+import 'package:artisans_app/features/client/presentation/widgets/live_tracking/workshop_directions_card.dart';
+import 'package:artisans_app/features/client/presentation/widgets/live_tracking/scheduled_appointment_card.dart';
+import 'package:artisans_app/features/client/presentation/widgets/live_tracking/diagnostic_findings_card.dart';
 
 // ---------------------------------------------------------------------------
 // Main screen
@@ -80,33 +84,14 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
   // Animation for timeline step transitions
   late AnimationController _stepPulse;
 
-  List<Map<String, dynamic>> get _steps => <Map<String, dynamic>>[
-        {
-          'title': 'Confirmed',
-          'description': 'Job accepted by artisan',
-          'icon': Icons.check_circle_rounded,
-        },
-        {
-          'title': 'On the Way',
-          'description': 'Artisan is heading to your location',
-          'icon': Icons.directions_bike_rounded,
-        },
-        {
-          'title': 'Arrived',
-          'description': 'Artisan has arrived at your location',
-          'icon': Icons.location_on_rounded,
-        },
-        {
-          'title': 'Work in Progress',
-          'description': 'Artisan is working on your job',
-          'icon': Icons.settings_rounded,
-        },
-        {
-          'title': 'Completed',
-          'description': 'Job is done. Awaiting your approval',
-          'icon': Icons.celebration_rounded,
-        },
-      ];
+  ClientBooking get _currentBooking =>
+      ClientBooking.fromMap(_job ?? const <String, dynamic>{});
+
+  List<Map<String, dynamic>> get _steps =>
+      TrackingStrategy.forBooking(_currentBooking)
+          .getSteps()
+          .map((s) => s.toMap())
+          .toList();
 
   @override
   void initState() {
@@ -150,6 +135,16 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
           if (_hasNavigatedAway) return;
           _hasNavigatedAway = true;
           _realtime.unsubscribe();
+          if (booking.isFlexibleBidding) {
+            unawaited(Navigator.pushReplacementNamed(
+              context,
+              AppRoutes.jobApplicants,
+              arguments: <String, dynamic>{
+                'job': raw,
+              },
+            ));
+            return;
+          }
           unawaited(Navigator.pushReplacementNamed(
             context,
             AppRoutes.findingArtisan,
@@ -205,6 +200,16 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
       if (_hasNavigatedAway) return;
       _hasNavigatedAway = true;
       _realtime.unsubscribe();
+      if (booking.isFlexibleBidding) {
+        unawaited(Navigator.pushReplacementNamed(
+          context,
+          AppRoutes.jobApplicants,
+          arguments: <String, dynamic>{
+            'job': fullJob,
+          },
+        ));
+        return;
+      }
       unawaited(Navigator.pushReplacementNamed(
         context,
         AppRoutes.findingArtisan,
@@ -222,20 +227,8 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
     });
   }
 
-  int _stepForStatus(String? statusRaw) {
-    final String status = (statusRaw ?? '').toLowerCase();
-    return switch (status) {
-      'scheduled_confirmed' => 0,
-      'matched' => 0,
-      'on_the_way' => 1,
-      'arrived' => 2,
-      'in_progress' => 3,
-      'termination_requested' => 3,
-      'pending_client_approval' => 4,
-      'completed' => 4,
-      _ => 0,
-    };
-  }
+  int _stepForStatus(String? statusRaw) =>
+      TrackingStrategy.forBooking(_currentBooking).stepIndexForStatus(statusRaw);
 
   String? _hasOpenedLiveBargainingSheetKey;
   final NegotiationRealtimeService _negotiationRealtime = NegotiationRealtimeService();
@@ -791,7 +784,24 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
                     TrackingJobInfoCard(job: job, etaLabel: _etaLabel),
                     const SizedBox(height: 20),
                     _buildExtraChargeWidget(),
-                    if (workerId != null && jobLat != null && jobLng != null)
+                    if (_currentBooking.isWorkshop)
+                      WorkshopDirectionsCard(
+                        artisanName: (job['artisan'] ?? 'Artisan').toString(),
+                        workshopAddress: _currentBooking.workshopAddress,
+                        landmarkDescription: _currentBooking.landmarkDescription,
+                        phone: job['phone'] as String?,
+                        lat: _currentBooking.workshopLat ?? (job['workshop_lat'] as num?)?.toDouble(),
+                        lng: _currentBooking.workshopLng ?? (job['workshop_lng'] as num?)?.toDouble(),
+                      )
+                    else if (_currentBooking.isScheduled && (status == 'scheduled_confirmed' || status == 'draft'))
+                      ScheduledAppointmentCard(
+                        artisanName: (job['artisan'] ?? 'Artisan').toString(),
+                        profession: job['profession'] as String?,
+                        scheduledFor: _currentBooking.scheduledFor,
+                        onCall: () => ClientNavigation.callPhone(context, (job['phone'] ?? '').toString()),
+                        onMessage: () => ClientNavigation.openChatForArtisan(context, job),
+                      )
+                    else if (workerId != null && jobLat != null && jobLng != null)
                       AbsorbPointer(
                         absorbing: _isModalOpen,
                         child: TrackingMapCard(

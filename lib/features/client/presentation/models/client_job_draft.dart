@@ -178,6 +178,14 @@ class ClientJobDraft {
     return <String, dynamic>{};
   }
 
+  List<dynamic>? get milestoneStages {
+    final raw = data['milestoneStages'] ?? data['milestone_stages'];
+    if (raw is List) return raw;
+    return null;
+  }
+
+  set milestoneStages(List<dynamic>? val) => data['milestoneStages'] = val;
+
   set archetypePayload(Map<String, dynamic> val) =>
       data['archetypePayload'] = val;
 

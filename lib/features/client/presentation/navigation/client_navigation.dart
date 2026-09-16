@@ -324,7 +324,20 @@ class ClientNavigation {
       case ClientBookingStatus.awaitingPayment:
         await pushFlow(context, AppRoutes.jobApplicants, arguments: booking.toMap());
       case ClientBookingStatus.requested:
-        if (booking.backendStatus == 'draft') {
+        if (booking.jobMode == 'scheduled') {
+          if (booking.backendStatus == 'scheduled_confirmed') {
+            await pushFlow(context, AppRoutes.liveTracking, arguments: booking.toMap());
+          } else {
+            AppToast.showInfo(
+              context,
+              'This scheduled job will match with artisans before your appointment.',
+            );
+          }
+        } else if (booking.isFlexibleBidding ||
+            booking.backendStatus == 'searching' ||
+            booking.backendStatus == 'matching') {
+          await pushFlow(context, AppRoutes.jobApplicants, arguments: booking.toMap());
+        } else if (booking.backendStatus == 'draft') {
           await Navigator.push<dynamic>(
             context,
             MaterialPageRoute<dynamic>(
@@ -334,15 +347,8 @@ class ClientNavigation {
               ),
             ),
           );
-        } else if (booking.backendStatus == 'draft' &&
-            booking.jobMode == 'scheduled') {
-          AppToast.showInfo(
-            context,
-            'This scheduled job will start matching before the appointment.',
-          );
         } else {
-          await pushFlow(context, AppRoutes.jobApplicants,
-              arguments: booking.toMap());
+          await pushFlow(context, AppRoutes.jobApplicants, arguments: booking.toMap());
         }
       case ClientBookingStatus.accepted:
         await pushFlow(context, AppRoutes.liveTracking, arguments: booking.toMap());

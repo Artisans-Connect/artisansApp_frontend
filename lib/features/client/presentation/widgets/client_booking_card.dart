@@ -231,32 +231,47 @@ class ClientBookingCard extends StatelessWidget {
                         ),
                         if (booking.jobMode?.toLowerCase() == 'asap') ...[
                           const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.flash_on,
-                                  size: 10,
-                                  color: AppColors.primary,
-                                ),
-                                const SizedBox(width: 2),
-                                Text(
-                                  'ASAP',
-                                  style: AppTypography.labelSmall.copyWith(
-                                    color: AppColors.primary,
-                                    fontSize: 8.5,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          _buildModalityBadge(
+                            icon: Icons.flash_on,
+                            label: 'ASAP',
+                            color: AppColors.primary,
+                          ),
+                        ] else if (booking.isScheduled) ...[
+                          const SizedBox(width: 8),
+                          _buildModalityBadge(
+                            icon: PhosphorIcons.clock,
+                            label: 'Scheduled',
+                            color: const Color(0xFF2563EB),
+                          ),
+                        ] else if (booking.isFlexibleBidding) ...[
+                          const SizedBox(width: 8),
+                          _buildModalityBadge(
+                            icon: PhosphorIcons.tag,
+                            label: 'Bidding',
+                            color: const Color(0xFF059669),
+                          ),
+                        ],
+                        if (booking.isWorkshop) ...[
+                          const SizedBox(width: 6),
+                          _buildModalityBadge(
+                            icon: PhosphorIcons.storefront,
+                            label: 'Workshop',
+                            color: const Color(0xFF7C3AED),
+                          ),
+                        ] else if (booking.isPickupDelivery) ...[
+                          const SizedBox(width: 6),
+                          _buildModalityBadge(
+                            icon: PhosphorIcons.truck,
+                            label: 'Pickup',
+                            color: const Color(0xFFD97706),
+                          ),
+                        ],
+                        if (booking.isDiagnostic) ...[
+                          const SizedBox(width: 6),
+                          _buildModalityBadge(
+                            icon: PhosphorIcons.stethoscope,
+                            label: 'Diagnostic',
+                            color: const Color(0xFF0284C7),
                           ),
                         ],
                       ],
@@ -284,6 +299,40 @@ class ClientBookingCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildModalityBadge({
+    required IconData icon,
+    required String label,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 10,
+            color: color,
+          ),
+          const SizedBox(width: 2),
+          Text(
+            label,
+            style: AppTypography.labelSmall.copyWith(
+              color: color,
+              fontSize: 8.5,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
       ),
     );
   }

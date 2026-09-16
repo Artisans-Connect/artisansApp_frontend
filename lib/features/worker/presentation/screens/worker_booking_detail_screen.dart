@@ -72,7 +72,7 @@ class _WorkerBookingDetailScreenState extends State<WorkerBookingDetailScreen> {
                   Row(
                     children: <Widget>[
                       Expanded(child: Text(widget.job.title, style: AppTypography.titleLarge)),
-                      _StatusPill(completed: completed),
+                      _StatusPill(status: widget.job.status),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.sm),
@@ -241,24 +241,41 @@ class _DetailRow extends StatelessWidget {
 }
 
 class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.completed});
+  const _StatusPill({required this.status});
 
-  final bool completed;
+  final String status;
 
   @override
   Widget build(BuildContext context) {
+    final bool completed = status == 'completed';
+    final bool cancelled = status.contains('cancelled');
+    final bool scheduled = status == 'scheduled_confirmed';
+    
+    final Color bgColor = completed ? AppColors.success.withValues(alpha: 0.15)
+        : cancelled ? AppColors.errorContainer
+        : scheduled ? const Color(0xFFE0E7FF)
+        : const Color(0xFFF1F5F9);
+        
+    final Color textColor = completed ? AppColors.success
+        : cancelled ? AppColors.error
+        : scheduled ? const Color(0xFF4338CA)
+        : const Color(0xFF475569);
+
+    final String text = scheduled ? 'Scheduled' 
+        : completed ? 'Completed'
+        : cancelled ? 'Cancelled'
+        : status.toUpperCase().replaceAll('_', ' ');
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: completed
-            ? AppColors.success.withValues(alpha: 0.15)
-            : AppColors.errorContainer,
+        color: bgColor,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        completed ? 'Completed' : 'Cancelled',
+        text,
         style: AppTypography.labelSmall.copyWith(
-          color: completed ? AppColors.success : AppColors.error,
+          color: textColor,
           fontSize: 10,
         ),
       ),
