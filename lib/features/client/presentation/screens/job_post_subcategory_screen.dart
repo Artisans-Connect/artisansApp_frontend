@@ -99,15 +99,24 @@ class _JobPostSubcategoryScreenState extends State<JobPostSubcategoryScreen> {
   }
 
   void _continue() {
-    final List<Map<String, dynamic>> matches = _subcategories
-        .where((Map<String, dynamic> s) => s['id'] == _selectedSubcategoryId)
-        .toList();
-    if (matches.isEmpty) return;
-    final Map<String, dynamic> selected = matches.first;
+    String subId = _selectedSubcategoryId;
+    String subName = 'General ${_draft.displayCategory} Work';
+
+    if (subId == 'general' || subId == 'other') {
+      subName = 'General / Other ${_draft.displayCategory}';
+    } else {
+      final List<Map<String, dynamic>> matches = _subcategories
+          .where((Map<String, dynamic> s) => s['id'] == _selectedSubcategoryId)
+          .toList();
+      if (matches.isNotEmpty) {
+        subName = (matches.first['name'] ?? subName).toString();
+      }
+    }
+
     _draft.merge(<String, dynamic>{
-      'subcategoryId': selected['id'],
-      'subcategoryName': selected['name'],
-      'subcategory': selected['name'],
+      'subcategoryId': subId,
+      'subcategoryName': subName,
+      'subcategory': subName,
     });
     Navigator.pushNamed(
       context,
@@ -164,6 +173,15 @@ class _JobPostSubcategoryScreenState extends State<JobPostSubcategoryScreen> {
                   decoration: InputDecoration(
                     hintText: 'Search service types…',
                     prefixIcon: Icon(PhosphorIcons.magnifyingGlass),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            icon: Icon(PhosphorIcons.xCircle),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() {});
+                            },
+                          )
+                        : null,
                     filled: true,
                     fillColor: AppColors.surfaceContainerLowest,
                     border: OutlineInputBorder(
@@ -173,6 +191,38 @@ class _JobPostSubcategoryScreenState extends State<JobPostSubcategoryScreen> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
+                if (filtered.isEmpty) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceContainerLowest,
+                      borderRadius: BorderRadius.circular(AppSpacing.radiusLarge),
+                      border: Border.all(color: AppColors.borderSubtle),
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(PhosphorIcons.magnifyingGlass,
+                            size: 28, color: AppColors.textSecondary),
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          'No trade matching "${_searchController.text.trim()}"',
+                          style: AppTypography.labelLarge,
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          'Can\'t find your exact service? Choose General / Other ${_draft.displayCategory} below and explain in the next step.',
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
                 ...filtered.map((Map<String, dynamic> sub) {
                   final bool isSelected = _selectedSubcategoryId == sub['id'];
                   return Padding(
@@ -218,6 +268,65 @@ class _JobPostSubcategoryScreenState extends State<JobPostSubcategoryScreen> {
                     ),
                   );
                 }),
+
+                // ── General / Other fallback card ───────────────────────
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                  child: InkWell(
+                    onTap: () => setState(() => _selectedSubcategoryId = 'general'),
+                    borderRadius: BorderRadius.circular(AppSpacing.radiusLarge),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: _selectedSubcategoryId == 'general'
+                            ? AppColors.primaryContainer.withValues(alpha: 0.3)
+                            : AppColors.surfaceContainerLowest,
+                        borderRadius:
+                            BorderRadius.circular(AppSpacing.radiusLarge),
+                        border: Border.all(
+                          color: _selectedSubcategoryId == 'general'
+                              ? AppColors.primary
+                              : AppColors.borderSubtle,
+                          width: _selectedSubcategoryId == 'general' ? 2 : 1,
+                        ),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            PhosphorIcons.wrench,
+                            color: _selectedSubcategoryId == 'general'
+                                ? AppColors.primary
+                                : AppColors.textSecondary,
+                            size: 20,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'General / Other ${_draft.displayCategory} Work',
+                                  style: AppTypography.labelLarge,
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                                Text(
+                                  'Not sure or your trade is not listed? Select this and describe what you need in the next step.',
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (_selectedSubcategoryId == 'general')
+                            Icon(PhosphorIcons.checkCircle, color: AppColors.primary),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
         ],

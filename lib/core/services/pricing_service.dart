@@ -51,6 +51,7 @@ class PricingService {
     required double locationLat,
     required double locationLng,
     required String jobMode,
+    String? jobArchetype,
   }) async {
     final dynamic response = await _apiClient.post(
       '/pricing/estimate',
@@ -61,6 +62,8 @@ class PricingService {
         'location_lat': locationLat,
         'location_lng': locationLng,
         'job_mode': jobMode,
+        if (jobArchetype != null && jobArchetype.isNotEmpty)
+          'job_archetype': jobArchetype,
       },
     );
     if (response is Map<String, dynamic>) {

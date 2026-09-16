@@ -33,7 +33,6 @@ class _JobPostLocationScheduleScreenState
   late TextEditingController _locationSearchController;
   Timer? _searchDebounce;
   Timer? _reverseGeocodeDebounce;
-  bool _showAddressEditor = false;
   bool _loadingLocation = true;
   bool _searchingPlaces = false;
   bool _reverseGeocoding = false;
@@ -46,6 +45,8 @@ class _JobPostLocationScheduleScreenState
   );
 
   String _urgency = 'asap';
+  String _serviceMode = 'home_visit';
+  late TextEditingController _landmarkController;
   DateTime _selectedDate = DateTime.now().add(const Duration(days: 1));
   String _selectedTimeWindow = 'Morning (8am - 12pm)';
 
@@ -60,11 +61,17 @@ class _JobPostLocationScheduleScreenState
   void initState() {
     super.initState();
     _draft = ClientJobDraft.fromMap(widget.jobData);
+    _serviceMode = _draft.serviceMode;
     _addressController = TextEditingController(
       text: _draft.address ?? '',
     );
+    _landmarkController = TextEditingController(
+      text: _draft.landmarkDescription ?? '',
+    );
     _locationSearchController = TextEditingController();
-    _urgency = _draft.urgency ?? 'asap';
+    final String defaultUrgency =
+        _draft.jobArchetype == 'custom_build' ? 'flexible' : 'asap';
+    _urgency = _draft.urgency ?? defaultUrgency;
     final DateTime? date = _draft.preferredDate;
     if (date != null) _selectedDate = date;
     _selectedTimeWindow = _draft.timeWindow ?? 'Morning (8am - 12pm)';
@@ -101,6 +108,7 @@ class _JobPostLocationScheduleScreenState
     _searchDebounce?.cancel();
     _reverseGeocodeDebounce?.cancel();
     _addressController.dispose();
+    _landmarkController.dispose();
     _locationSearchController.dispose();
     super.dispose();
   }
@@ -143,7 +151,6 @@ class _JobPostLocationScheduleScreenState
             ? result.address
             : suggestion.description;
         _needsManualPin = false;
-        _showAddressEditor = false;
       });
     } finally {
       if (mounted) setState(() => _searchingPlaces = false);
@@ -189,7 +196,6 @@ class _JobPostLocationScheduleScreenState
       setState(() {
         _pin = pin;
         _needsManualPin = loc.isFallback;
-        _showAddressEditor = false;
         _placeSuggestions = <PlaceSuggestion>[];
         _locationSearchController.text = '';
       });
@@ -223,6 +229,8 @@ class _JobPostLocationScheduleScreenState
       'address': _addressController.text.trim(),
       'locationLat': _pin.latitude,
       'locationLng': _pin.longitude,
+      'serviceMode': _serviceMode,
+      'landmarkDescription': _landmarkController.text.trim(),
       'urgency': _urgency,
       'preferredDate': _selectedDate,
       'timeWindow': _selectedTimeWindow,
@@ -245,9 +253,53 @@ class _JobPostLocationScheduleScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // ── Service Delivery Mode ─────────────────────────────
+          Text('Service delivery mode', style: AppTypography.labelLarge),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'How should this work be carried out?',
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _UrgencyTile(
+            title: 'Home / On-Site Visit',
+            subtitle: 'Artisan comes to your home, site, or premises',
+            icon: PhosphorIcons.houseLine,
+            selected: _serviceMode == 'home_visit',
+            onTap: () => setState(() => _serviceMode = 'home_visit'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _UrgencyTile(
+            title: 'Drop-off at Workshop',
+            subtitle: 'You bring device, vehicle, or garment to artisan shop',
+            icon: PhosphorIcons.storefront,
+            selected: _serviceMode == 'workshop',
+            onTap: () => setState(() => _serviceMode = 'workshop'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _UrgencyTile(
+            title: 'Pick-up & Delivery',
+            subtitle: 'Artisan collects item and returns after servicing',
+            icon: PhosphorIcons.truck,
+            selected: _serviceMode == 'pickup_delivery',
+            onTap: () => setState(() => _serviceMode = 'pickup_delivery'),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+
           // ── Map ─────────────────────────────────────────────────
           Text(
-            'Where should the artisan come?',
+            _serviceMode == 'workshop'
+                ? 'Your general area / suburb'
+                : 'Where should the artisan come?',
+            style: AppTypography.labelLarge,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            _serviceMode == 'workshop'
+                ? 'Set your location to match with nearby artisan workshops in Kumasi.'
+                : 'Pin the exact job location on the map.',
             style: AppTypography.bodyMedium.copyWith(
               color: AppColors.textSecondary,
             ),
@@ -347,28 +399,33 @@ class _JobPostLocationScheduleScreenState
             ),
           ],
           const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              Icon(PhosphorIcons.mapPin, color: AppColors.primary),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  _showAddressEditor
-                      ? 'Edit address'
-                      : _addressController.text.isNotEmpty
-                          ? _addressController.text
-                          : 'Tap to add address',
-                  style: AppTypography.labelLarge,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+          Text(
+            _serviceMode == 'workshop'
+                ? 'Your area / address'
+                : 'Location address',
+            style: AppTypography.labelLarge,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          TextField(
+            controller: _addressController,
+            style: AppTypography.bodyMedium,
+            minLines: 1,
+            maxLines: 2,
+            decoration: InputDecoration(
+              hintText: 'e.g. 15 Adum Street, Ayeduase, Kumasi',
+              prefixIcon: Icon(
+                PhosphorIcons.mapPin,
+                color: AppColors.primary,
+                size: 20,
               ),
-              IconButton(
-                icon: Icon(PhosphorIcons.pencilSimple),
-                onPressed: () => setState(
-                    () => _showAddressEditor = !_showAddressEditor),
+              filled: true,
+              fillColor: AppColors.surfaceContainerLowest,
+              border: OutlineInputBorder(
+                borderRadius:
+                    BorderRadius.circular(AppSpacing.radiusMedium),
               ),
-            ],
+            ),
+            onChanged: (_) => setState(() {}),
           ),
           if (_reverseGeocoding)
             Padding(
@@ -380,23 +437,30 @@ class _JobPostLocationScheduleScreenState
                 ),
               ),
             ),
-          if (_showAddressEditor) ...[
-            const SizedBox(height: AppSpacing.sm),
-            TextField(
-              controller: _addressController,
-              maxLines: 2,
-              decoration: InputDecoration(
-                hintText: 'e.g. 15 Adum Street, Kumasi',
-                filled: true,
-                fillColor: AppColors.surfaceContainerLowest,
-                border: OutlineInputBorder(
-                  borderRadius:
-                      BorderRadius.circular(AppSpacing.radiusMedium),
-                ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            _serviceMode == 'workshop'
+                ? 'Nearby landmark / neighborhood'
+                : 'Landmark or local directions',
+            style: AppTypography.labelLarge,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          TextField(
+            controller: _landmarkController,
+            style: AppTypography.bodyMedium,
+            decoration: InputDecoration(
+              hintText: _serviceMode == 'workshop'
+                  ? 'e.g. Near KNUST Commercial Area, Ayeduase Gate (helps find closest shops)'
+                  : 'e.g. Opposite Ayeduase Chief Palace, near water tank',
+              prefixIcon: Icon(PhosphorIcons.buildings, size: 20),
+              filled: true,
+              fillColor: AppColors.surfaceContainerLowest,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusMedium),
               ),
-              onChanged: (_) => setState(() {}),
             ),
-          ],
+            onChanged: (_) => setState(() {}),
+          ),
 
           // ── Urgency ─────────────────────────────────────────────
           const SizedBox(height: AppSpacing.xl),
@@ -405,7 +469,7 @@ class _JobPostLocationScheduleScreenState
           const SizedBox(height: AppSpacing.sm),
           _UrgencyTile(
             title: 'ASAP',
-            subtitle: 'Within 24 hours',
+            subtitle: 'Within 24 hours (Emergency dispatch)',
             icon: PhosphorIcons.lightning,
             selected: _urgency == 'asap',
             onTap: () => setState(() => _urgency = 'asap'),
@@ -413,10 +477,18 @@ class _JobPostLocationScheduleScreenState
           const SizedBox(height: AppSpacing.sm),
           _UrgencyTile(
             title: 'Scheduled',
-            subtitle: 'Pick a specific date & time',
+            subtitle: 'Pick a specific date & time window',
             icon: PhosphorIcons.calendarBlank,
             selected: _urgency == 'scheduled',
             onTap: () => setState(() => _urgency = 'scheduled'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          _UrgencyTile(
+            title: 'Flexible / Bidding',
+            subtitle: 'Compare quotes from multiple artisans over 2–3 days',
+            icon: PhosphorIcons.handshake,
+            selected: _urgency == 'flexible',
+            onTap: () => setState(() => _urgency = 'flexible'),
           ),
 
           // ── Scheduled options ───────────────────────────────────

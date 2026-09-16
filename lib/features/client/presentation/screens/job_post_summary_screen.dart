@@ -69,6 +69,7 @@ class _JobPostSummaryScreenState extends State<JobPostSummaryScreen> {
         locationLat: lat,
         locationLng: lng,
         jobMode: jobMode,
+        jobArchetype: _draft.jobArchetype,
       );
 
       if (!mounted) return;
@@ -79,6 +80,7 @@ class _JobPostSummaryScreenState extends State<JobPostSummaryScreen> {
         _draft.merge(<String, dynamic>{
           'recommendedFee': estimate.minimumFee,
           'clientPremium': _clientPremium,
+          if (_draft.isDiagnostic) 'diagnosticFee': estimate.minimumFee,
         });
       });
     } catch (e) {
@@ -89,9 +91,11 @@ class _JobPostSummaryScreenState extends State<JobPostSummaryScreen> {
             ? e.message
             : 'Could not calculate pricing. Using default.';
         // Use a fallback so the user can still post
+        final double fallbackFee = _draft.isDiagnostic ? 40.0 : 50.0;
         _draft.merge(<String, dynamic>{
-          'recommendedFee': 50.0,
+          'recommendedFee': fallbackFee,
           'clientPremium': 0.0,
+          if (_draft.isDiagnostic) 'diagnosticFee': fallbackFee,
         });
       });
     }
@@ -149,6 +153,12 @@ class _JobPostSummaryScreenState extends State<JobPostSummaryScreen> {
           'Scheduled job posted. We will start matching before the appointment.',
         );
         ClientNavigation.goToBookingsTab(context);
+      } else if (_draft.urgency == 'flexible' || _draft.isCustomBuild) {
+        AppToast.showSuccess(
+          context,
+          'Job posted for bidding! Artisans will review and submit quotes.',
+        );
+        ClientNavigation.goToBookingsTab(context);
       } else {
         AppToast.showSuccess(context, 'Job posted — finding an artisan…');
         ClientNavigation.startFindingArtisan(context, jobData: jobData);
@@ -204,6 +214,8 @@ class _JobPostSummaryScreenState extends State<JobPostSummaryScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           // ── Job details summary ─────────────────────────────────
+          _SummaryRow(label: 'Engagement type', value: _draft.displayArchetype),
+          _SummaryRow(label: 'Service mode', value: _draft.displayServiceMode),
           _SummaryRow(label: 'Category', value: _draft.displayCategory),
           _SummaryRow(
             label: 'Subcategory',
@@ -214,6 +226,9 @@ class _JobPostSummaryScreenState extends State<JobPostSummaryScreen> {
           _SummaryRow(label: 'Title', value: _draft.displayTitle),
           _SummaryRow(label: 'Description', value: _draft.displayDescription),
           _SummaryRow(label: 'Location', value: _draft.displayLocation),
+          if (_draft.landmarkDescription != null &&
+              _draft.landmarkDescription!.trim().isNotEmpty)
+            _SummaryRow(label: 'Landmark', value: _draft.landmarkDescription!),
           _SummaryRow(label: 'Urgency', value: _draft.displayUrgency),
           if (_draft.urgency == 'scheduled')
             _SummaryRow(label: 'Preferred date', value: dateStr),
@@ -247,13 +262,24 @@ class _JobPostSummaryScreenState extends State<JobPostSummaryScreen> {
                     children: [
                       Row(
                         children: [
-                          Icon(PhosphorIcons.currencyCircleDollar,
-                              color: AppColors.primary, size: 20),
+                          Icon(
+                            _draft.isDiagnostic
+                                ? PhosphorIcons.magnifyingGlass
+                                : PhosphorIcons.currencyCircleDollar,
+                            color: AppColors.primary,
+                            size: 20,
+                          ),
                           const SizedBox(width: AppSpacing.sm),
-                          Text('Smart pricing',
-                              style: AppTypography.labelLarge.copyWith(
-                                color: AppColors.primary,
-                              )),
+                          Text(
+                            _draft.isDiagnostic
+                                ? 'Diagnostic Pricing'
+                                : _draft.isCustomBuild
+                                    ? 'Milestone Bidding'
+                                    : 'Smart pricing',
+                            style: AppTypography.labelLarge.copyWith(
+                              color: AppColors.primary,
+                            ),
+                          ),
                         ],
                       ),
                       if (_priceError != null) ...[
@@ -268,7 +294,9 @@ class _JobPostSummaryScreenState extends State<JobPostSummaryScreen> {
                       if (_estimate != null) ...[
                         const SizedBox(height: AppSpacing.md),
                         _PriceBreakdownRow(
-                          label: 'Base service fee',
+                          label: _draft.isDiagnostic
+                              ? 'Inspection callout fee'
+                              : 'Base service fee',
                           amount: _estimate!.baseServiceFee,
                         ),
                         if (_estimate!.urgencyPremium > 0)
@@ -292,9 +320,15 @@ class _JobPostSummaryScreenState extends State<JobPostSummaryScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'ESTIMATED STARTING FEE',
-                            style: AppTypography.labelLarge,
+                          Expanded(
+                            child: Text(
+                              _draft.isDiagnostic
+                                  ? 'DIAGNOSTIC INSPECTION FEE'
+                                  : _draft.isCustomBuild
+                                      ? 'ESTIMATED STARTING BUDGET'
+                                      : 'ESTIMATED STARTING FEE',
+                              style: AppTypography.labelLarge,
+                            ),
                           ),
                           Text(
                             ClientJobDraft.formatGhs(totalFee),
@@ -323,13 +357,30 @@ class _JobPostSummaryScreenState extends State<JobPostSummaryScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    'Travel cost is calculated separately for each artisan when they apply. This amount is only an estimate and may adjust based on scope and materials.',
-                                    style: AppTypography.bodySmall.copyWith(
-                                      color: AppColors.textSecondary,
-                                      fontSize: 11,
+                                  if (_draft.isDiagnostic)
+                                    Text(
+                                      'Covers artisan travel and physical fault isolation on-site. Once diagnosed, the artisan provides an itemized quote for repair labor and parts. You approve the quote before work begins.',
+                                      style: AppTypography.bodySmall.copyWith(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 11,
+                                      ),
+                                    )
+                                  else if (_draft.isCustomBuild)
+                                    Text(
+                                      'Artisans will review your project requirements and bid with phased milestone stages. Payment is deposited per milestone and released upon your inspection.',
+                                      style: AppTypography.bodySmall.copyWith(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 11,
+                                      ),
+                                    )
+                                  else
+                                    Text(
+                                      'Travel cost is calculated separately for each artisan when they apply. This amount is only an estimate and may adjust based on scope and materials.',
+                                      style: AppTypography.bodySmall.copyWith(
+                                        color: AppColors.textSecondary,
+                                        fontSize: 11,
+                                      ),
                                     ),
-                                  ),
                                   const SizedBox(height: AppSpacing.xs),
                                   Text(
                                     '🛡️ Payment Protection: Your payment is held securely and only released once the job is completed to your satisfaction.',

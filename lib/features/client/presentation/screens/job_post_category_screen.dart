@@ -26,7 +26,7 @@ class _JobPostCategoryScreenState extends State<JobPostCategoryScreen> {
   late ClientJobDraft _draft;
   List<dynamic> _categories = [];
   bool _isLoading = true;
-  bool _showAllCategories = false;
+  late TextEditingController _searchController;
   final CategoriesService _categoriesService = CategoriesService();
 
   @override
@@ -34,7 +34,25 @@ class _JobPostCategoryScreenState extends State<JobPostCategoryScreen> {
     super.initState();
     _draft = ClientJobDraft.fromMap(widget.jobData);
     _selectedCategoryId = _draft.categoryId;
+    _searchController = TextEditingController();
     _fetchCategories();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<dynamic> get _filteredCategories {
+    final String query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) return _categories;
+    return _categories.where((dynamic c) {
+      if (c is! Map) return false;
+      final String name = (c['name'] ?? '').toString().toLowerCase();
+      final String desc = (c['description'] ?? '').toString().toLowerCase();
+      return name.contains(query) || desc.contains(query);
+    }).toList();
   }
 
   Future<void> _fetchCategories() async {
@@ -131,8 +149,7 @@ class _JobPostCategoryScreenState extends State<JobPostCategoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final List<dynamic> visibleCategories =
-        _showAllCategories ? _categories : _categories.take(8).toList();
+    final List<dynamic> visibleCategories = _filteredCategories;
 
     return JobPostWizardScaffold(
       step: JobPostWizardStep.category,
@@ -151,47 +168,87 @@ class _JobPostCategoryScreenState extends State<JobPostCategoryScreen> {
               color: AppColors.textSecondary,
             ),
           ),
+          const SizedBox(height: AppSpacing.md),
+          TextField(
+            controller: _searchController,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: 'Search services (e.g. plumbing, wiring, mechanic)…',
+              prefixIcon: Icon(PhosphorIcons.magnifyingGlass),
+              suffixIcon: _searchController.text.isNotEmpty
+                  ? IconButton(
+                      icon: Icon(PhosphorIcons.xCircle),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() {});
+                      },
+                    )
+                  : null,
+              filled: true,
+              fillColor: AppColors.surfaceContainerLowest,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusLarge),
+                borderSide: const BorderSide(color: AppColors.outlineVariant),
+              ),
+            ),
+          ),
           const SizedBox(height: AppSpacing.lg),
           if (_isLoading)
             const Center(child: CircularProgressIndicator())
-          else
-            Column(
-              children: <Widget>[
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: AppSpacing.md,
-                    mainAxisSpacing: AppSpacing.md,
-                    childAspectRatio: 0.9,
+          else if (visibleCategories.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusLarge),
+                border: Border.all(color: AppColors.borderSubtle),
+              ),
+              child: Column(
+                children: [
+                  Icon(PhosphorIcons.magnifyingGlass,
+                      size: 32, color: AppColors.textSecondary),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'No category matching "${_searchController.text.trim()}"',
+                    style: AppTypography.labelLarge,
+                    textAlign: TextAlign.center,
                   ),
-                  itemCount: visibleCategories.length,
-                  itemBuilder: (BuildContext context, int index) {
-                    final Map<String, dynamic> category =
-                        Map<String, dynamic>.from(visibleCategories[index] as Map);
-                    return _buildCategoryTile(category);
-                  },
-                ),
-                if (_categories.length > 8) ...<Widget>[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Try another keyword or clear search to browse all categories.',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
                   const SizedBox(height: AppSpacing.md),
-                  OutlinedButton.icon(
-                    onPressed: () => setState(
-                      () => _showAllCategories = !_showAllCategories,
-                    ),
-                    icon: Icon(
-                      _showAllCategories
-                          ? PhosphorIcons.caretUp
-                          : PhosphorIcons.caretDown,
-                    ),
-                    label: Text(
-                      _showAllCategories
-                          ? 'See fewer categories'
-                          : 'See more categories',
-                    ),
+                  OutlinedButton(
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() {});
+                    },
+                    child: const Text('Clear search'),
                   ),
                 ],
-              ],
+              ),
+            )
+          else
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: AppSpacing.md,
+                mainAxisSpacing: AppSpacing.md,
+                childAspectRatio: 0.9,
+              ),
+              itemCount: visibleCategories.length,
+              itemBuilder: (BuildContext context, int index) {
+                final Map<String, dynamic> category =
+                    Map<String, dynamic>.from(visibleCategories[index] as Map);
+                return _buildCategoryTile(category);
+              },
             ),
         ],
       ),

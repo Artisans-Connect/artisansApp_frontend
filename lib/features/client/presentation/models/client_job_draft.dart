@@ -141,6 +141,59 @@ class ClientJobDraft {
     }
   }
 
+  String get jobArchetype =>
+      (data['jobArchetype'] as String?) ??
+      (data['job_archetype'] as String?) ??
+      'fixed_scope';
+
+  set jobArchetype(String val) => data['jobArchetype'] = val;
+
+  bool get isDiagnostic => jobArchetype == 'diagnostic';
+
+  bool get isCustomBuild => jobArchetype == 'custom_build';
+
+  bool get isFixedScope => jobArchetype == 'fixed_scope';
+
+  double get diagnosticFee =>
+      (data['diagnosticFee'] as num?)?.toDouble() ?? 40.0;
+
+  set diagnosticFee(double val) => data['diagnosticFee'] = val;
+
+  String get serviceMode =>
+      (data['serviceMode'] as String?) ??
+      (data['service_type'] as String?) ??
+      'home_visit';
+
+  set serviceMode(String val) => data['serviceMode'] = val;
+
+  String? get landmarkDescription =>
+      data['landmarkDescription'] as String? ??
+      data['landmark_description'] as String?;
+
+  set landmarkDescription(String? val) => data['landmarkDescription'] = val;
+
+  Map<String, dynamic> get archetypePayload {
+    final raw = data['archetypePayload'] ?? data['archetype_payload'];
+    if (raw is Map) return Map<String, dynamic>.from(raw);
+    return <String, dynamic>{};
+  }
+
+  set archetypePayload(Map<String, dynamic> val) =>
+      data['archetypePayload'] = val;
+
+  String get displayArchetype => switch (jobArchetype) {
+        'diagnostic' => 'Inspection / Diagnostic Visit',
+        'custom_build' => 'Custom Build & Fabrication',
+        'rapid_repair' => 'Emergency / Rapid Repair',
+        _ => 'Fixed-Scope Task',
+      };
+
+  String get displayServiceMode => switch (serviceMode) {
+        'workshop' => 'Drop-off at Workshop',
+        'pickup_delivery' => 'Pick-up & Delivery',
+        _ => 'Home / Site Visit',
+      };
+
   static String? _humanizeId(String? id) {
     if (id == null || id.isEmpty) return null;
     return id
@@ -167,7 +220,9 @@ class ClientJobDraft {
       _ => 'asap',
     };
 
-    final double fee = totalFee >= 50 ? totalFee : 50;
+    final double fee = isDiagnostic
+        ? diagnosticFee
+        : (totalFee >= 50 ? totalFee : 50);
 
     final Map<String, dynamic> payload = <String, dynamic>{
       'category_id': categoryId,
@@ -178,12 +233,25 @@ class ClientJobDraft {
       'location_lng': lng,
       'address_label': displayLocation,
       'job_mode': jobMode,
+      'job_archetype': jobArchetype,
       'budget_type': 'fixed',
       'budget_fixed': fee,
       'budget_min': fee,
       'budget_max': fee,
-      'service_type': 'home_visit',
+      'service_type': serviceMode,
     };
+
+    if (isDiagnostic) {
+      payload['diagnostic_fee'] = diagnosticFee;
+    }
+
+    if (landmarkDescription != null && landmarkDescription!.trim().isNotEmpty) {
+      payload['landmark_description'] = landmarkDescription!.trim();
+    }
+
+    if (archetypePayload.isNotEmpty) {
+      payload['archetype_payload'] = archetypePayload;
+    }
 
     if (jobMode == 'scheduled' && preferredDate != null) {
       payload['scheduled_for'] = _scheduledDateTime().toUtc().toIso8601String();
