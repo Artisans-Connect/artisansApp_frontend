@@ -16,6 +16,8 @@ class ScheduledAppointmentCard extends StatelessWidget {
     this.scheduledFor,
     this.onCall,
     this.onMessage,
+    this.isActionRequired = false,
+    this.onReviewOptions,
   });
 
   final String artisanName;
@@ -23,6 +25,8 @@ class ScheduledAppointmentCard extends StatelessWidget {
   final String? scheduledFor;
   final VoidCallback? onCall;
   final VoidCallback? onMessage;
+  final bool isActionRequired;
+  final VoidCallback? onReviewOptions;
 
   String get _countdownText {
     if (scheduledFor == null) return 'Upcoming';
@@ -129,27 +133,149 @@ class ScheduledAppointmentCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           const Divider(height: 1, color: DesignTokens.borderSubtle),
           const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: <Widget>[
-              Icon(PhosphorIcons.userCheck, size: 18, color: DesignTokens.successGreen),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Artisan confirmed: $artisanName${profession != null ? ' ($profession)' : ''}',
-                  style: AppTypography.bodySmall.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: DesignTokens.textPrimary,
+          if (isActionRequired) ...<Widget>[
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF3C7),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFFDE68A)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Row(
+                    children: <Widget>[
+                      Icon(PhosphorIcons.warningCircle, color: Color(0xFFD97706), size: 18),
+                      SizedBox(width: 6),
+                      Text(
+                        'Readiness Confirmation Needed',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF92400E),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '$artisanName has not checked in for this appointment. Choose to browse replacements, message them, or get an instant refund.',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF78350F),
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ElevatedButton(
+                    onPressed: onReviewOptions,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFD97706),
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(38),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: const Text(
+                      'Review Resolution Options',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ] else ...<Widget>[
+            Row(
+              children: <Widget>[
+                Icon(PhosphorIcons.userCheck, size: 18, color: DesignTokens.successGreen),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Artisan confirmed: $artisanName${profession != null ? ' ($profession)' : ''}',
+                    style: AppTypography.bodySmall.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: DesignTokens.textPrimary,
+                    ),
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'The artisan will notify you before departure on the scheduled day. You can message or call them at any time.',
+              style: AppTypography.bodySmall.copyWith(
+                color: DesignTokens.textMuted,
+                height: 1.35,
+              ),
+            ),
+            if (onCall != null || onMessage != null) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  if (onMessage != null)
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: onMessage,
+                        icon: const Icon(PhosphorIcons.chatCircleDots, size: 16),
+                        label: const Text('Message'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: DesignTokens.primary,
+                          side: const BorderSide(color: DesignTokens.borderSubtle),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (onCall != null && onMessage != null) const SizedBox(width: 8),
+                  if (onCall != null)
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: onCall,
+                        icon: const Icon(PhosphorIcons.phone, size: 16),
+                        label: const Text('Call'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: DesignTokens.primary,
+                          side: const BorderSide(color: DesignTokens.borderSubtle),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'The artisan will notify you 2 hours before departure on the scheduled day. You can message or call them at any time.',
-            style: AppTypography.bodySmall.copyWith(
-              color: DesignTokens.textMuted,
-              height: 1.35,
+          ],
+          const SizedBox(height: AppSpacing.sm + 2),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0FDF4),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFDCFCE7)),
+            ),
+            child: const Row(
+              children: <Widget>[
+                Icon(PhosphorIcons.shieldCheckFill, size: 14, color: Color(0xFF16A34A)),
+                SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'CraftMatch Guarantee: 100% payment protection. Reschedule or refund anytime.',
+                    style: TextStyle(
+                      fontFamily: AppTypography.fontFamily,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF166534),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

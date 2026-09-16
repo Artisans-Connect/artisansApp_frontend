@@ -97,5 +97,26 @@ void main() {
       expect(strategy.getSteps()[0].title, 'Appointment Confirmed');
       expect(strategy.getHeadline('scheduled_confirmed'), contains('CleanPro Kumasi'));
     });
+
+    test('Resolves ScheduledTrackingStrategy for scheduled_action_required without leaking to home_visit', () {
+      const booking = ClientBooking(
+        id: 'job-5',
+        title: 'Generator repair',
+        artisan: 'Mensa Power',
+        profession: 'Electrician',
+        status: ClientBookingStatus.accepted,
+        date: 'Today',
+        amount: 'GHS 200',
+        backendStatus: 'scheduled_action_required',
+        jobMode: 'scheduled',
+        scheduledFor: '2026-09-16T14:00:00Z',
+      );
+
+      final strategy = TrackingStrategy.forBooking(booking);
+      expect(strategy, isA<ScheduledTrackingStrategy>());
+      expect(strategy.hasLiveEnRouteTracking, isFalse);
+      expect(strategy.getHeadline('scheduled_action_required'), 'Artisan readiness update needed');
+      expect(strategy.getDetailText('scheduled_action_required'), contains('hasn\'t confirmed readiness'));
+    });
   });
 }

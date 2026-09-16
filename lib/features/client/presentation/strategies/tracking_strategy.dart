@@ -53,7 +53,9 @@ abstract class TrackingStrategy {
 
     // 1. Scheduled jobs before active dispatch window
     if (booking.isScheduled &&
-        (rawStatus == 'scheduled_confirmed' || rawStatus == 'draft')) {
+        (rawStatus == 'scheduled_confirmed' ||
+            rawStatus == 'scheduled_action_required' ||
+            rawStatus == 'draft')) {
       return ScheduledTrackingStrategy(booking);
     }
 

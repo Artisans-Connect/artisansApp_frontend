@@ -146,14 +146,20 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
     super.dispose();
   }
 
+  int get _currentTotalPhotos =>
+      _localPhotos.length > _uploadedUrls.length
+          ? _localPhotos.length
+          : _uploadedUrls.length;
+
   bool get _canContinue =>
+      !_isUploadingPhoto &&
       _titleController.text.trim().length >= 3 &&
       _descriptionController.text.trim().length >= _minDescriptionLength;
 
   int get _descriptionLength => _descriptionController.text.trim().length;
 
   Future<void> _pickPhoto(ImageSource source) async {
-    if (_localPhotos.length + _uploadedUrls.length >= _maxPhotos) {
+    if (_currentTotalPhotos >= _maxPhotos) {
       AppToast.showInfo(context, 'Maximum $_maxPhotos photos allowed.');
       return;
     }
@@ -177,10 +183,17 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
           await StorageService.instance.uploadJobPhoto(media);
       if (!mounted) return;
       if (url != null) {
-        setState(() {
-          _uploadedUrls.add(url);
-          _isUploadingPhoto = false;
-        });
+        if (_localPhotos.contains(media)) {
+          setState(() {
+            _uploadedUrls.add(url);
+            _isUploadingPhoto = false;
+          });
+        } else {
+          // Photo was removed while upload was in flight
+          setState(() {
+            _isUploadingPhoto = false;
+          });
+        }
       } else {
         setState(() {
           _localPhotos.remove(media);
@@ -265,7 +278,7 @@ class _JobPostDetailsScreenState extends State<JobPostDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final int totalPhotos = _uploadedUrls.length;
+    final int totalPhotos = _currentTotalPhotos;
 
     return JobPostWizardScaffold(
       step: JobPostWizardStep.details,

@@ -47,7 +47,7 @@ class _JobPostLocationScheduleScreenState
   String _urgency = 'asap';
   String _serviceMode = 'home_visit';
   late TextEditingController _landmarkController;
-  DateTime _selectedDate = DateTime.now().add(const Duration(days: 1));
+  DateTime? _selectedDate;
   String _selectedTimeWindow = 'Morning (8am - 12pm)';
 
   static const List<String> _timeWindows = <String>[
@@ -161,6 +161,9 @@ class _JobPostLocationScheduleScreenState
     setState(() {
       _pin = latLng;
       _needsManualPin = false;
+      if (PlaceLookupService.instance.isConfigured) {
+        _reverseGeocoding = true;
+      }
     });
     _reverseGeocodeDebounce?.cancel();
     _reverseGeocodeDebounce = Timer(
@@ -170,7 +173,10 @@ class _JobPostLocationScheduleScreenState
   }
 
   Future<void> _updateAddressFromPin(LatLng latLng) async {
-    if (!PlaceLookupService.instance.isConfigured) return;
+    if (!PlaceLookupService.instance.isConfigured) {
+      if (mounted) setState(() => _reverseGeocoding = false);
+      return;
+    }
     setState(() => _reverseGeocoding = true);
     try {
       final String? address =
@@ -208,33 +214,50 @@ class _JobPostLocationScheduleScreenState
   }
 
   Future<void> _selectDate() async {
+    final DateTime now = DateTime.now();
+    final DateTime initial =
+        _selectedDate ?? now.add(const Duration(days: 1));
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDate,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+      initialDate: initial.isBefore(now) ? now : initial,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: now.add(const Duration(days: 365)),
     );
     if (picked != null) {
       setState(() => _selectedDate = picked);
     }
   }
 
-  bool get _canContinue =>
-      _addressController.text.trim().isNotEmpty &&
-      !_loadingLocation &&
-      !_needsManualPin;
+  bool get _canContinue {
+    final bool basicValid = _addressController.text.trim().isNotEmpty &&
+        !_loadingLocation &&
+        !_reverseGeocoding &&
+        !_usingCurrentLocation &&
+        !_needsManualPin;
+    if (!basicValid) return false;
+    if (_urgency == 'scheduled') {
+      return _selectedDate != null;
+    }
+    return true;
+  }
 
   void _continue() {
-    _draft.merge(<String, dynamic>{
+    final Map<String, dynamic> update = <String, dynamic>{
       'address': _addressController.text.trim(),
       'locationLat': _pin.latitude,
       'locationLng': _pin.longitude,
       'serviceMode': _serviceMode,
       'landmarkDescription': _landmarkController.text.trim(),
       'urgency': _urgency,
-      'preferredDate': _selectedDate,
-      'timeWindow': _selectedTimeWindow,
-    });
+    };
+    if (_urgency == 'scheduled') {
+      update['preferredDate'] = _selectedDate;
+      update['timeWindow'] = _selectedTimeWindow;
+    } else {
+      update['preferredDate'] = null;
+      update['timeWindow'] = null;
+    }
+    _draft.merge(update);
     Navigator.pushNamed(
       context,
       AppRoutes.jobPostSummary,
@@ -425,7 +448,9 @@ class _JobPostLocationScheduleScreenState
                     BorderRadius.circular(AppSpacing.radiusMedium),
               ),
             ),
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) => setState(() {
+              _reverseGeocoding = false;
+            }),
           ),
           if (_reverseGeocoding)
             Padding(
@@ -510,7 +535,15 @@ class _JobPostLocationScheduleScreenState
                         color: AppColors.primary),
                     title: const Text('Preferred date'),
                     subtitle: Text(
-                      '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
+                      _selectedDate != null
+                          ? '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}'
+                          : 'Select a date (required)',
+                      style: _selectedDate == null
+                          ? AppTypography.bodySmall.copyWith(
+                              color: AppColors.error,
+                              fontWeight: FontWeight.w600,
+                            )
+                          : null,
                     ),
                     trailing: Icon(PhosphorIcons.caretRight,
                         color: AppColors.textSecondary),

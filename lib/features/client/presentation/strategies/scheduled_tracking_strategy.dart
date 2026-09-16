@@ -52,11 +52,18 @@ class ScheduledTrackingStrategy extends TrackingStrategy {
 
   @override
   String getHeadline(String? status) {
+    if (status?.toLowerCase() == 'scheduled_action_required') {
+      return 'Artisan readiness update needed';
+    }
     return 'Appointment confirmed for ${booking.artisan}';
   }
 
   @override
   String getDetailText(String? status) {
+    if (status?.toLowerCase() == 'scheduled_action_required') {
+      return 'Your scheduled artisan hasn\'t confirmed readiness. Review your options to choose a replacement, message them, or get an instant refund.';
+    }
+
     final String dateStr = booking.scheduledFor != null
         ? DateTime.tryParse(booking.scheduledFor!)?.toLocal().toString().split('.').first ?? booking.date
         : booking.date;

@@ -41,7 +41,7 @@ import 'package:artisans_app/features/client/presentation/widgets/live_tracking/
 import 'package:artisans_app/features/client/presentation/strategies/tracking_strategy.dart';
 import 'package:artisans_app/features/client/presentation/widgets/live_tracking/workshop_directions_card.dart';
 import 'package:artisans_app/features/client/presentation/widgets/live_tracking/scheduled_appointment_card.dart';
-import 'package:artisans_app/features/client/presentation/widgets/live_tracking/diagnostic_findings_card.dart';
+import 'package:artisans_app/features/client/presentation/widgets/live_tracking/scheduled_resolution_sheet.dart';
 
 // ---------------------------------------------------------------------------
 // Main screen
@@ -391,17 +391,21 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
     };
   }
 
-  Future<void> _requestAnotherWorker(String? jobUuid) async {
+  Future<void> _requestAnotherWorker(String? jobUuid, {bool isArtisanCancellation = true}) async {
     if (_requestingAnotherWorker || jobUuid == null || jobUuid.isEmpty) return;
+
+    final String messageContext = isArtisanCancellation 
+        ? 'The artisan who just cancelled will not be contacted again.'
+        : 'The current artisan will be unassigned and will not be contacted again.';
 
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
         title: const Text('Continue searching?'),
-        content: const Text(
+        content: Text(
           'We\'ll search for another available artisan for this same job. '
           'Your payment stays safely protected.\n\n'
-          'The artisan who just cancelled will not be contacted again.',
+          '$messageContext',
         ),
         actions: <Widget>[
           TextButton(
@@ -439,6 +443,31 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
     } finally {
       if (mounted) setState(() => _requestingAnotherWorker = false);
     }
+  }
+
+  void _openScheduledResolutionSheet(Map<String, dynamic> job) {
+    final String? jobUuid = _currentJobId;
+    if (jobUuid == null || jobUuid.isEmpty) return;
+
+    ScheduledResolutionSheet.show(
+      context,
+      jobId: jobUuid,
+      artisanName: (job['artisan'] ?? 'Artisan').toString(),
+      profession: job['profession'] as String?,
+      phone: job['phone'] as String?,
+      onSelectReplacement: () {
+        Navigator.pop(context);
+        _requestAnotherWorker(jobUuid, isArtisanCancellation: false);
+      },
+      onMessageArtisan: () {
+        Navigator.pop(context);
+        ClientNavigation.openChatForArtisan(context, job);
+      },
+      onCancelRefund: () {
+        Navigator.pop(context);
+        _handleCancelJob();
+      },
+    );
   }
 
   /// Client confirms the work is finished. Stops the settlement clock on the
@@ -793,11 +822,13 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen>
                         lat: _currentBooking.workshopLat ?? (job['workshop_lat'] as num?)?.toDouble(),
                         lng: _currentBooking.workshopLng ?? (job['workshop_lng'] as num?)?.toDouble(),
                       )
-                    else if (_currentBooking.isScheduled && (status == 'scheduled_confirmed' || status == 'draft'))
+                    else if (_currentBooking.isScheduled && (status == 'scheduled_confirmed' || status == 'scheduled_action_required' || status == 'draft'))
                       ScheduledAppointmentCard(
                         artisanName: (job['artisan'] ?? 'Artisan').toString(),
                         profession: job['profession'] as String?,
                         scheduledFor: _currentBooking.scheduledFor,
+                        isActionRequired: status == 'scheduled_action_required',
+                        onReviewOptions: () => _openScheduledResolutionSheet(job),
                         onCall: () => ClientNavigation.callPhone(context, (job['phone'] ?? '').toString()),
                         onMessage: () => ClientNavigation.openChatForArtisan(context, job),
                       )

@@ -117,6 +117,35 @@ class WorkerWorkshopActionCard extends StatelessWidget {
               ),
             ),
           ],
+          const SizedBox(height: DesignTokens.sm),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: DesignTokens.primary.withValues(alpha: 0.06),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: DesignTokens.primary.withValues(alpha: 0.15)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Icon(PhosphorIcons.shieldCheck, size: 16, color: DesignTokens.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    !isItemReceived
+                        ? 'Intake logs arrival and protects you against pre-existing damage disputes. Inspect condition with client.'
+                        : 'Item is in your workshop custody. Bench repair quotes are funded into escrow before you purchase parts.',
+                    style: const TextStyle(
+                      fontFamily: AppTypography.fontFamily,
+                      fontSize: 11,
+                      color: DesignTokens.textSecondary,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: DesignTokens.md),
           if (!isItemReceived)
             WorkerGradientButton(

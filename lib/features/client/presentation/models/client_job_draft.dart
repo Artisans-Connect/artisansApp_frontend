@@ -134,7 +134,11 @@ class ClientJobDraft {
         return (title != null && title!.trim().length >= 3) &&
             (description != null && description!.trim().length >= 20);
       case JobPostWizardStep.locationSchedule:
-        return address != null && address!.trim().isNotEmpty && hasUsableLocation;
+        final bool hasLoc =
+            address != null && address!.trim().isNotEmpty && hasUsableLocation;
+        if (!hasLoc) return false;
+        if (urgency == 'scheduled') return preferredDate != null;
+        return true;
       case JobPostWizardStep.summary:
         return isValidForStep(JobPostWizardStep.details) &&
             isValidForStep(JobPostWizardStep.locationSchedule);

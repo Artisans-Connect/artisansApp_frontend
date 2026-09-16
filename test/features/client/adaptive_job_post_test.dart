@@ -90,6 +90,46 @@ void main() {
       draft.merge({'description': 'This description is more than twenty characters long.'});
       expect(draft.isValidForStep(JobPostWizardStep.details), isTrue);
     });
+
+    test('validates locationSchedule step and requires preferredDate if scheduled', () {
+      final draft = ClientJobDraft.fromMap({
+        'address': 'Ayeduase Gate, Kumasi',
+        'locationLat': 6.6732,
+        'locationLng': -1.5678,
+        'urgency': 'asap',
+      });
+      expect(draft.isValidForStep(JobPostWizardStep.locationSchedule), isTrue);
+
+      // Switch to scheduled without preferredDate
+      draft.merge({'urgency': 'scheduled'});
+      expect(draft.isValidForStep(JobPostWizardStep.locationSchedule), isFalse);
+
+      // Add preferredDate
+      draft.merge({'preferredDate': DateTime.now().add(const Duration(days: 2))});
+      expect(draft.isValidForStep(JobPostWizardStep.locationSchedule), isTrue);
+    });
+
+    test('scheduled ISO payload generation only triggers when urgency is scheduled', () {
+      final draft = ClientJobDraft.fromMap({
+        'categoryId': 'cat-1',
+        'title': 'Leaking Sink',
+        'description': 'Kitchen sink is leaking under the basin',
+        'address': 'Ayeduase Gate, Kumasi',
+        'locationLat': 6.6732,
+        'locationLng': -1.5678,
+        'urgency': 'asap',
+        'preferredDate': DateTime.now().add(const Duration(days: 2)),
+      });
+
+      final asapPayload = draft.toCreateJobPayload();
+      expect(asapPayload['job_mode'], 'asap');
+      expect(asapPayload.containsKey('scheduled_for'), isFalse);
+
+      draft.merge({'urgency': 'scheduled'});
+      final scheduledPayload = draft.toCreateJobPayload();
+      expect(scheduledPayload['job_mode'], 'scheduled');
+      expect(scheduledPayload['scheduled_for'], isNotNull);
+    });
   });
 
   group('JobPostDetailsScreen Adaptive UI Widgets', () {

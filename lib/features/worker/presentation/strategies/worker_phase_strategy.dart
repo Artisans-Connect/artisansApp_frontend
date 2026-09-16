@@ -73,6 +73,7 @@ class HomeVisitWorkerStrategy extends WorkerPhaseStrategy {
       case WorkerJobPhase.pendingApproval:
       case WorkerJobPhase.terminationRequested:
         return 3; // Review
+      case WorkerJobPhase.scheduled:
       case WorkerJobPhase.none:
         return 0;
     }
@@ -146,6 +147,7 @@ class WorkshopWorkerStrategy extends WorkerPhaseStrategy {
       case WorkerJobPhase.pendingApproval:
       case WorkerJobPhase.terminationRequested:
         return 3; // Ready for Pickup / Review
+      case WorkerJobPhase.scheduled:
       case WorkerJobPhase.none:
         return 0;
     }
@@ -216,6 +218,7 @@ class PickupDeliveryWorkerStrategy extends WorkerPhaseStrategy {
       case WorkerJobPhase.pendingApproval:
       case WorkerJobPhase.terminationRequested:
         return 3; // Out for Delivery / Review
+      case WorkerJobPhase.scheduled:
       case WorkerJobPhase.none:
         return 0;
     }

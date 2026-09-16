@@ -9,7 +9,6 @@ import 'package:artisans_app/shared/presentation/screens/chat_detail_screen.dart
 import 'package:artisans_app/shared/presentation/screens/settings_screen.dart';
 import 'package:artisans_app/shared/presentation/screens/user_profile_screen.dart';
 import 'package:artisans_app/shared/widgets/app_toast.dart';
-import 'package:artisans_app/features/worker/presentation/worker_shell.dart';
 import 'package:artisans_app/features/client/presentation/client_shell.dart';
 import 'package:artisans_app/features/client/presentation/models/client_booking.dart';
 import 'package:artisans_app/features/client/presentation/models/client_job_draft.dart';

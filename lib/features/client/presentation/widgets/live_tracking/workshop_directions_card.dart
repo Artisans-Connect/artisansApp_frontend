@@ -208,8 +208,86 @@ class WorkshopDirectionsCard extends StatelessWidget {
               ],
             ],
           ),
+          const SizedBox(height: AppSpacing.md),
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.sm + 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0FDF4),
+              borderRadius: BorderRadius.circular(DesignTokens.radiusMd),
+              border: Border.all(color: const Color(0xFFBBF7D0)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    const Icon(
+                      PhosphorIcons.shieldCheckFill,
+                      size: 16,
+                      color: Color(0xFF059669),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'CraftMatch Custody & Escrow Protection',
+                      style: AppTypography.labelSmall.copyWith(
+                        color: const Color(0xFF065F46),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                _buildProtectionBullet(
+                  'Physical Custody Log',
+                  'Item is tracked under platform insurance the moment the artisan confirms receipt.',
+                ),
+                const SizedBox(height: 4),
+                _buildProtectionBullet(
+                  'Escrow Protection',
+                  'Payment stays protected in escrow. Do not pay off-app cash.',
+                ),
+                const SizedBox(height: 4),
+                _buildProtectionBullet(
+                  'Test Before Release',
+                  'Test your repaired item at pickup before authorizing payout.',
+                ),
+              ],
+            ),
+          ),
         ],
       ),
+    );
+  }
+
+  static Widget _buildProtectionBullet(String title, String desc) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        const Padding(
+          padding: EdgeInsets.only(top: 4),
+          child: Icon(Icons.check_circle, size: 11, color: Color(0xFF10B981)),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: RichText(
+            text: TextSpan(
+              style: const TextStyle(
+                fontFamily: AppTypography.fontFamily,
+                fontSize: 11,
+                color: Color(0xFF374151),
+                height: 1.35,
+              ),
+              children: <TextSpan>[
+                TextSpan(
+                  text: '$title: ',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                TextSpan(text: desc),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
